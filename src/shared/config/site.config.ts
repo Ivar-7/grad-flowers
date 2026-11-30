@@ -15,7 +15,7 @@ export const SITE_CONFIG = {
   brandBadge: BRAND_BADGE,
   fullBrandName: BRAND_NAME,
   siteTitle: 'Azuri Flowers | Graduation Flowers & Bouquets in Nairobi, Kenya',
-  siteUrl: 'https://grad-flowers.vercel.app',
+  siteUrl: 'https://azuri-flowers.vercel.app',
   ribbonSelectionEnabled: false,
   tagline: 'Graduation bouquets — event pickup or doorstep delivery',
   whatsappDigits: rawWhatsappDigits,

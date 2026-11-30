@@ -8,4 +8,4 @@ Disallow: /order-success/
 Disallow: /qr/
 Disallow: /auth
 
-Sitemap: https://grad-flowers.vercel.app/sitemap.xml
+Sitemap: https://azuri-flowers.vercel.app/sitemap.xml
