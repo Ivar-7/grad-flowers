@@ -67,10 +67,24 @@ const TIME_SLOTS: {
   },
 ]
 
+function getTodayDate(): string {
+  return new Date().toISOString().split('T')[0] ?? ''
+}
+
 function getDefaultDeliveryDate(): string {
   const date = new Date()
   date.setDate(date.getDate() + 1)
   return date.toISOString().split('T')[0] ?? ''
+}
+
+function formatCeremonyDate(isoDate: string): string {
+  const parsed = new Date(`${isoDate}T00:00:00`)
+  if (Number.isNaN(parsed.getTime())) return isoDate
+  return parsed.toLocaleDateString('en-KE', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  })
 }
 
 export function DeliveryStep({ initialValues, onSubmit }: DeliveryStepProps) {
@@ -489,26 +503,44 @@ export function DeliveryStep({ initialValues, onSubmit }: DeliveryStepProps) {
 
       <div className="space-y-4 pt-2">
         <div>
-          <label
-            htmlFor="delivery-date"
-            className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5"
-          >
-            {isDelivery
-              ? 'Preferred Delivery Date *'
-              : 'Graduation / Collection Date *'}
-          </label>
-          <div className="relative max-w-xs">
-            <Calendar className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-neutral-400" />
-            <input
-              id="delivery-date"
-              type="date"
-              required
-              value={isDelivery ? deliveryDate : station.nextGraduationDate}
-              readOnly={!isDelivery}
-              onChange={(e) => setDeliveryDate(e.target.value)}
-              className="w-full pl-10 pr-3.5 py-2 text-sm rounded-xl border border-neutral-300 bg-white dark:border-neutral-700 dark:bg-neutral-900 text-neutral-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-rose-500 cursor-pointer"
-            />
-          </div>
+          {isDelivery ? (
+            <>
+              <label
+                htmlFor="delivery-date"
+                className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5"
+              >
+                Preferred Delivery Date *
+              </label>
+              <div className="max-w-xs">
+                <input
+                  id="delivery-date"
+                  type="date"
+                  required
+                  min={getTodayDate()}
+                  value={deliveryDate}
+                  onClick={(event) => {
+                    try {
+                      event.currentTarget.showPicker()
+                    } catch {
+                      // Browser does not support programmatic date picker opening
+                    }
+                  }}
+                  onChange={(e) => setDeliveryDate(e.target.value)}
+                  className="w-full px-3.5 py-2 text-sm rounded-xl border border-neutral-300 bg-white dark:border-neutral-700 dark:bg-neutral-900 text-neutral-900 dark:text-white dark:scheme-dark focus:outline-none focus:ring-2 focus:ring-rose-500 cursor-pointer"
+                />
+              </div>
+            </>
+          ) : (
+            <>
+              <span className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">
+                Graduation / Collection Date
+              </span>
+              <div className="flex items-center gap-2 max-w-xs px-3.5 py-2 text-sm rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/60 text-neutral-700 dark:text-neutral-300">
+                <Calendar className="h-4 w-4 text-neutral-400 shrink-0" />
+                <span>{formatCeremonyDate(station.nextGraduationDate)}</span>
+              </div>
+            </>
+          )}
         </div>
 
         <div>

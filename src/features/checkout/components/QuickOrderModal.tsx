@@ -58,10 +58,24 @@ import { Badge } from '@/shared/ui/Badge'
 import { formatKsh } from '@/shared/utils/currency'
 import { normalizeError } from '@/shared/errors/error-normalizer'
 
+function getTodayDate(): string {
+  return new Date().toISOString().split('T')[0] ?? ''
+}
+
 function getDefaultDate(): string {
   const d = new Date()
   d.setDate(d.getDate() + 1)
   return d.toISOString().split('T')[0] ?? ''
+}
+
+function formatCeremonyDate(isoDate: string): string {
+  const parsed = new Date(`${isoDate}T00:00:00`)
+  if (Number.isNaN(parsed.getTime())) return isoDate
+  return parsed.toLocaleDateString('en-KE', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  })
 }
 
 export function QuickOrderModal() {
@@ -149,9 +163,8 @@ function QuickOrderModalDialog({
     products.find((product) => product.id === selectedProductId) ??
     SEEDED_FLOWERS.find((product) => product.id === 'classic')!
   const designs = getProductDesigns(designCatalog.designs, selectedProduct.id)
-  const selectedDesign = designs.find(
-    (design) => design.id === selectedDesignId,
-  )
+  const selectedDesign =
+    designs.find((design) => design.id === selectedDesignId) ?? designs[0]
 
   const smallerSuggestions = products
     .filter(
@@ -501,7 +514,7 @@ function QuickOrderModalDialog({
                   <Candy className="h-4 w-4 text-amber-600 shrink-0" />
                   <span className="font-semibold text-neutral-900 dark:text-white">
                     {candyUpgradeTarget
-                      ? `Candy Upgrade: Switch to ${candyUpgradeTarget.name} (+KSh 150 — ${candyUpgradeTarget.whatsInIt})`
+                      ? `Candy Upgrade: Switch to ${candyUpgradeTarget.name} (+${formatKsh(selectedProduct.candyUpgradePriceDiff ?? 150)} — ${candyUpgradeTarget.whatsInIt})`
                       : `${selectedProduct.name} selected! Tap to switch back to ${candyBaseProduct?.name}`}
                   </span>
                 </div>
@@ -523,7 +536,7 @@ function QuickOrderModalDialog({
               <h3 className="text-sm font-semibold">Choose your design</h3>
               <DesignGallery
                 designs={designs}
-                selectedId={selectedDesignId}
+                selectedId={selectedDesign?.id}
                 onSelect={setSelectedDesignId}
                 isLoading={catalog.isLoading || designCatalog.isLoading}
                 error={designCatalog.error}
@@ -723,27 +736,19 @@ function QuickOrderModalDialog({
                 </div>
 
                 <div>
-                  <label
-                    htmlFor="quick-date"
-                    className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1"
-                  >
-                    Date *
-                  </label>
-                  <div className="relative">
-                    <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-neutral-400" />
-                    <input
-                      id="quick-date"
-                      type="date"
-                      required
-                      value={activeStation.nextGraduationDate}
-                      readOnly
-                      className="w-full pl-9 pr-3 py-2.5 text-xs sm:text-sm rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-neutral-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-rose-500 cursor-pointer"
-                    />
+                  <span className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
+                    Ceremony Date
+                  </span>
+                  <div className="flex items-center gap-2 w-full px-3 py-2.5 text-xs sm:text-sm rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/60 text-neutral-700 dark:text-neutral-300">
+                    <Calendar className="h-4 w-4 text-neutral-400 shrink-0" />
+                    <span>
+                      {formatCeremonyDate(activeStation.nextGraduationDate)}
+                    </span>
                   </div>
                 </div>
               </div>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label
                     htmlFor="quick-area"
@@ -779,16 +784,28 @@ function QuickOrderModalDialog({
                   />
                 </div>
                 <div>
-                  <label className="block space-y-1 text-xs font-semibold">
-                    <span>Delivery date</span>
-                    <input
-                      type="date"
-                      required
-                      value={deliveryDate}
-                      onChange={(event) => setDeliveryDate(event.target.value)}
-                      className="w-full rounded-xl border border-neutral-300 bg-white px-3 py-2.5 dark:border-neutral-700 dark:bg-neutral-900"
-                    />
+                  <label
+                    htmlFor="quick-delivery-date"
+                    className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1"
+                  >
+                    Delivery Date *
                   </label>
+                  <input
+                    id="quick-delivery-date"
+                    type="date"
+                    required
+                    min={getTodayDate()}
+                    value={deliveryDate}
+                    onClick={(event) => {
+                      try {
+                        event.currentTarget.showPicker()
+                      } catch {
+                        // Browser does not support programmatic date picker opening
+                      }
+                    }}
+                    onChange={(event) => setDeliveryDate(event.target.value)}
+                    className="w-full px-3 py-2.5 text-xs sm:text-sm rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-neutral-900 dark:text-white dark:scheme-dark focus:outline-none focus:ring-2 focus:ring-rose-500 cursor-pointer"
+                  />
                 </div>
                 <div>
                   <label
