@@ -49,6 +49,7 @@ export interface FulfillmentAssignment {
 
 export interface Order {
   id: string
+  pricingVersion?: 2
   userId: string | null
   userEmail: string
   referrer?: string | null
@@ -69,7 +70,9 @@ export interface PickupStationPreset {
   campus: string
   stationName: string
   nextGraduationDate: string
-  schoolColors: string
+  startsAtLocal?: string
+  startTimeProvisional?: boolean
+  schoolColors?: string
 }
 
 export const KENYAN_PICKUP_STATIONS: PickupStationPreset[] = [
@@ -102,17 +105,25 @@ export const KENYAN_PICKUP_STATIONS: PickupStationPreset[] = [
     schoolColors: 'Emerald Green & Gold',
   },
   {
-    id: 'usiu-africa',
-    campus: 'USIU-Africa',
+    id: 'kmtc',
+    campus: 'Kenya Medical Training College (KMTC)',
     stationName: 'Graduation Event Pickup (exact spot shared via WhatsApp)',
-    nextGraduationDate: '2026-11-28',
-    schoolColors: 'Gold & Royal Blue',
+    nextGraduationDate: '2026-12-04',
+    startsAtLocal: '08:00',
+  },
+  {
+    id: 'co-operative-university',
+    campus: 'Co-operative University of Kenya',
+    stationName: 'Graduation Event Pickup (exact spot shared via WhatsApp)',
+    nextGraduationDate: '2026-12-04',
+    startsAtLocal: '08:00',
   },
   {
     id: 'mku-thika',
     campus: 'Mount Kenya University (MKU)',
     stationName: 'Graduation Event Pickup (exact spot shared via WhatsApp)',
     nextGraduationDate: '2026-12-04',
+    startsAtLocal: '09:00',
     schoolColors: 'Royal Blue & White',
   },
   {
@@ -126,7 +137,8 @@ export const KENYAN_PICKUP_STATIONS: PickupStationPreset[] = [
     id: 'ku-main',
     campus: 'Kenyatta University (KU)',
     stationName: 'Graduation Event Pickup (exact spot shared via WhatsApp)',
-    nextGraduationDate: '2026-12-18',
+    nextGraduationDate: '2026-12-11',
+    startsAtLocal: '08:30',
     schoolColors: 'Navy Blue & Gold',
   },
 ]

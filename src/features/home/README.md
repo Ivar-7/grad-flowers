@@ -2,11 +2,11 @@
 
 ## Overview
 
-The storefront landing page for GradFlowers Kenya. Its one job is to get a
+The storefront landing page for Azuri Flowers. Its one job is to get a
 visitor from "what is this?" to the 60-second M-Pesa order modal.
 
-Section order: hero → menu → how it works → graduation calendar → ribbon
-colours → joke of the day → FAQ → other services → closing call to action.
+Section order: hero → menu → how it works → graduation calendar → joke of the
+day → FAQ → custom bouquet quote → closing call to action.
 
 ## Data
 
@@ -20,16 +20,15 @@ colours → joke of the day → FAQ → other services → closing call to actio
 ## Components
 
 - `HeroSection.tsx`: headline, primary order button, hero photo.
-- `PriceList.tsx`: the six products as a tap-to-order price card.
 - `GraduationTicket.tsx`: live countdown to the next ceremony we serve.
 - `MenuSection.tsx`: product cards with loading, empty and error states.
 - `HowItWorksSection.tsx`: the three ordering steps, QR card and candy upgrade.
 - `GraduationCalendar.tsx`: upcoming ceremonies, soonest first, with pre-order.
-- `RibbonSection.tsx`: ribbon colour picker. Colour names must match the order
-  form, because the choice is passed straight into the order modal.
+- `RibbonSection.tsx`: ribbon colour picker controlled by
+  `SITE_CONFIG.ribbonSelectionEnabled`.
 - `JokeSection.tsx`: tap-through campus joke card.
 - `FaqSection.tsx`: accordion of ordering questions.
-- `MoreServices.tsx`: links to weekly supply, stockist and photo enquiries.
+- `CustomBouquetSection.tsx`: WhatsApp form for custom bouquet quotes.
 - `OrderCta.tsx`: closing call to action.
 
 ## State

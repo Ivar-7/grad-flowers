@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom'
+import { SITE_CONFIG } from '@/shared/config/site.config'
 import { Minus, Plus, Trash2, Tag, QrCode, MessageSquare } from 'lucide-react'
 import type { CartItem } from '../types/cart.types'
 import { Badge } from '@/shared/ui/Badge'
@@ -19,7 +21,7 @@ export function CartItemRow({
       <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-100 dark:bg-neutral-800">
         <img
           src={item.imageUrl}
-          alt={item.name}
+          alt={item.imageAlt ?? item.name}
           className="h-full w-full object-cover"
         />
       </div>
@@ -43,10 +45,25 @@ export function CartItemRow({
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
-            <Badge variant="purple" className="text-xs py-0 px-2 gap-1">
-              <Tag className="h-2.5 w-2.5" />
-              <span>{item.ribbonColor} Ribbon</span>
-            </Badge>
+            {SITE_CONFIG.ribbonSelectionEnabled && item.ribbonColor && (
+              <Badge variant="purple" className="text-xs py-0 px-2 gap-1">
+                <Tag className="h-2.5 w-2.5" />
+                <span>{item.ribbonColor} Ribbon</span>
+              </Badge>
+            )}
+            {item.graduandTag && (
+              <span className="text-xs text-neutral-600 dark:text-neutral-400">
+                {item.graduandTag}
+              </span>
+            )}
+            {!item.designId && (
+              <Link
+                to={`/flowers/${item.flowerId}`}
+                className="text-xs font-semibold text-rose-700 underline dark:text-rose-400"
+              >
+                Choose a design for this bouquet
+              </Link>
+            )}
             {item.qrMessageId && (
               <Badge variant="success" className="text-xs py-0 px-2 gap-1">
                 <QrCode className="h-2.5 w-2.5" />
@@ -55,7 +72,7 @@ export function CartItemRow({
             )}
           </div>
 
-          {item.ribbonCustomText && (
+          {SITE_CONFIG.ribbonSelectionEnabled && item.ribbonCustomText && (
             <p className="mt-1 text-xs text-amber-700 dark:text-amber-400 font-medium line-clamp-1">
               Ribbon note: &ldquo;{item.ribbonCustomText}&rdquo;
             </p>
@@ -86,6 +103,7 @@ export function CartItemRow({
               type="button"
               onClick={() => onUpdateQuantity(item.id, item.quantity + 1)}
               aria-label="Increase quantity"
+              disabled={item.quantity >= 100}
               className="p-1 text-neutral-600 hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-white transition-colors cursor-pointer"
             >
               <Plus className="h-3.5 w-3.5" />

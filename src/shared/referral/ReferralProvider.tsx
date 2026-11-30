@@ -1,3 +1,4 @@
+import { SITE_CONFIG } from '@/shared/config/site.config'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { ReferralContext } from './referral.context'
 
@@ -80,7 +81,7 @@ export function ReferralProvider({ children }: ReferralProviderProps) {
     const origin =
       typeof window !== 'undefined'
         ? window.location.origin
-        : 'https://gradflowers.co.ke'
+        : SITE_CONFIG.siteUrl
     const normalizedPath = path.startsWith('/') ? path : `/${path}`
     return `${origin}${normalizedPath}?ref=${encodeURIComponent(cleanCode)}`
   }, [])

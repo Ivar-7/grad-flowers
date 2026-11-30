@@ -5,7 +5,7 @@ import {
 import { useNow } from './useNow'
 
 export interface UpcomingGraduation extends PickupStationPreset {
-  /** Ceremony morning, 08:00 Nairobi time. */
+  /** Scheduled ceremony start in Nairobi time. */
   startsAt: number
   hasStarted: boolean
   weekday: string
@@ -35,10 +35,14 @@ function getDateParts(timestamp: number) {
  * A station drops off the list once its ceremony day is over.
  */
 export function useUpcomingGraduations(): UpcomingGraduation[] {
-  const now = useNow(ONE_MINUTE)
+  return getUpcomingGraduations(useNow(ONE_MINUTE))
+}
 
+export function getUpcomingGraduations(now = Date.now()): UpcomingGraduation[] {
   return KENYAN_PICKUP_STATIONS.map((station) => {
-    const startsAt = Date.parse(`${station.nextGraduationDate}T08:00:00+03:00`)
+    const startsAt = Date.parse(
+      `${station.nextGraduationDate}T${station.startsAtLocal ?? '08:00'}:00+03:00`,
+    )
     const endsAt = Date.parse(`${station.nextGraduationDate}T18:00:00+03:00`)
     return { station, startsAt, endsAt }
   })

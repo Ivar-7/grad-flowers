@@ -1,11 +1,12 @@
-﻿import {
+import { SITE_CONFIG } from '@/shared/config/site.config'
+import {
   collection,
   doc,
   getDoc,
   getDocs,
   query,
   orderBy,
-  setDoc,
+  writeBatch,
   updateDoc,
   where,
 } from 'firebase/firestore'
@@ -59,6 +60,12 @@ export function saveSessionReceipt(order: Order): void {
   }
 }
 
+function omitUndefined(fields: Record<string, unknown>) {
+  return Object.fromEntries(
+    Object.entries(fields).filter(([, value]) => value !== undefined),
+  )
+}
+
 export async function createOrder(
   data: Omit<Order, 'id' | 'createdAt' | 'status' | 'estimatedDeliveryWindow'>,
 ): Promise<Order> {
@@ -71,18 +78,31 @@ export async function createOrder(
 
   const order: Order = {
     ...data,
+    items: data.items.map((item) => {
+      if (SITE_CONFIG.ribbonSelectionEnabled) return item
+      const withoutRibbon = { ...item }
+      delete withoutRibbon.ribbonColor
+      delete withoutRibbon.ribbonCustomText
+      return withoutRibbon
+    }),
     id,
+    pricingVersion: 2,
     referrer: data.referrer ?? null,
     status: 'pending-payment',
     createdAt,
     estimatedDeliveryWindow,
   }
 
-  await setDoc(doc(db, 'orders', id), order)
-
-  if (data.userId) {
-    await setDoc(doc(db, 'users', data.userId, 'orders', id), order)
-  }
+  const document = omitUndefined({
+    ...order,
+    items: order.items.map((item) => omitUndefined({ ...item })),
+    delivery: omitUndefined({ ...order.delivery }),
+  })
+  const batch = writeBatch(db)
+  batch.set(doc(db, 'orders', id), document)
+  if (data.userId)
+    batch.set(doc(db, 'users', data.userId, 'orders', id), document)
+  await batch.commit()
 
   saveSessionReceipt(order)
 

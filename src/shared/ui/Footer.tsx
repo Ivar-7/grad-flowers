@@ -1,3 +1,7 @@
+import {
+  formatFlowerRange,
+  SEEDED_FLOWERS,
+} from '@/features/flowers/api/flower-catalog'
 import { Heart, MapPin, MessageCircle, ShieldCheck } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { SITE_CONFIG } from '@/shared/config/site.config'
@@ -53,7 +57,7 @@ export function Footer() {
             <div className="flex flex-wrap items-center gap-4 text-xs text-neutral-500 pt-2">
               <span className="inline-flex items-center gap-1">
                 <MapPin className="h-3.5 w-3.5 text-rose-500" />
-                TUK • KISE • KCA • UoN • KU • JKUAT
+                Nairobi graduations
               </span>
               <span className="inline-flex items-center gap-1">
                 <ShieldCheck className="h-3.5 w-3.5 text-emerald-500" />
@@ -67,54 +71,16 @@ export function Footer() {
               Bouquet Menu
             </h4>
             <ul className="space-y-2 text-xs text-neutral-600 dark:text-neutral-400">
-              <li>
-                <Link
-                  to="/flowers/single"
-                  className="hover:text-rose-600 dark:hover:text-white transition-colors"
-                >
-                  Single — 1 rose, ribbon
-                </Link>
-              </li>
-              <li>
-                <Link
-                  to="/flowers/mini"
-                  className="hover:text-rose-600 dark:hover:text-white transition-colors"
-                >
-                  Mini — 3 roses, filler, wrap
-                </Link>
-              </li>
-              <li>
-                <Link
-                  to="/flowers/mini-candy"
-                  className="hover:text-rose-600 dark:hover:text-white transition-colors"
-                >
-                  Mini Candy — +Chocolate &amp; card
-                </Link>
-              </li>
-              <li>
-                <Link
-                  to="/flowers/classic"
-                  className="hover:text-rose-600 dark:hover:text-white transition-colors"
-                >
-                  Classic — 6 roses, QR card
-                </Link>
-              </li>
-              <li>
-                <Link
-                  to="/flowers/classic-candy"
-                  className="hover:text-rose-600 dark:hover:text-white transition-colors"
-                >
-                  Classic Candy — +Eclairs &amp; toffees
-                </Link>
-              </li>
-              <li>
-                <Link
-                  to="/flowers/premium"
-                  className="hover:text-rose-600 dark:hover:text-white transition-colors"
-                >
-                  Premium — 12 roses, double wrap, QR
-                </Link>
-              </li>
+              {SEEDED_FLOWERS.map((flower) => (
+                <li key={flower.id}>
+                  <Link
+                    to={`/flowers/${flower.id}`}
+                    className="transition-colors hover:text-rose-600 dark:hover:text-white"
+                  >
+                    {flower.name} · {formatFlowerRange(flower)}
+                  </Link>
+                </li>
+              ))}
             </ul>
           </div>
 
@@ -131,14 +97,14 @@ export function Footer() {
                   My Orders &amp; Collection Pass
                 </Link>
               </li>
-              <li>
+              {/* <li>
                 <Link
                   to="/leads"
                   className="hover:text-rose-600 dark:hover:text-white transition-colors"
                 >
                   Weekly Flower Supply &amp; Photo Booking
                 </Link>
-              </li>
+              </li> */}
               <li>
                 <a
                   href={SITE_CONFIG.buildWhatsAppUrl()}

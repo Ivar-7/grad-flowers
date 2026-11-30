@@ -16,6 +16,45 @@ function getCountdown(remainingMs: number) {
   ]
 }
 
+export function GraduationCountdown({
+  graduation,
+  large = false,
+}: {
+  graduation: UpcomingGraduation
+  large?: boolean
+}) {
+  const now = useNow(ONE_SECOND)
+  if (now >= graduation.startsAt)
+    return <span className="text-sm font-medium">Graduation day</span>
+  return (
+    <div
+      role="timer"
+      aria-label={`Time until the ${graduation.campus} graduation`}
+      className={large ? 'flex gap-5' : 'flex flex-wrap gap-3'}
+    >
+      {getCountdown(graduation.startsAt - now).map((unit) => (
+        <span
+          key={unit.label}
+          className={
+            large
+              ? 'flex flex-col font-display text-3xl font-medium tabular-nums'
+              : 'text-xs font-semibold tabular-nums'
+          }
+        >
+          {String(unit.value).padStart(2, '0')}{' '}
+          <span
+            className={
+              large ? 'text-xs font-sans text-neutral-400' : 'font-normal'
+            }
+          >
+            {unit.label}
+          </span>
+        </span>
+      ))}
+    </div>
+  )
+}
+
 export interface GraduationTicketProps {
   graduation: UpcomingGraduation
   className?: string
@@ -58,6 +97,8 @@ export function GraduationTicket({
             <span>
               {graduation.weekday} {graduation.day} {graduation.month} · Event
               pickup or delivery
+              {graduation.startTimeProvisional &&
+                ' · Ceremony time to be confirmed'}
             </span>
           </p>
         </div>
@@ -68,22 +109,7 @@ export function GraduationTicket({
               Serving graduates today — order for pickup or delivery.
             </p>
           ) : (
-            <div
-              role="timer"
-              aria-label={`Time until the ${graduation.campus} graduation`}
-              className="flex gap-6"
-            >
-              {getCountdown(graduation.startsAt - now).map((unit) => (
-                <div key={unit.label} className="flex flex-col">
-                  <span className="font-display text-4xl font-medium tabular-nums">
-                    {String(unit.value).padStart(2, '0')}
-                  </span>
-                  <span className="text-xs tracking-widest text-neutral-400 uppercase">
-                    {unit.label}
-                  </span>
-                </div>
-              ))}
-            </div>
+            <GraduationCountdown graduation={graduation} large />
           )}
         </div>
 

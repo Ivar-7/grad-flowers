@@ -1,0 +1,11 @@
+User-agent: *
+Allow: /
+Disallow: /staff
+Disallow: /cart
+Disallow: /checkout
+Disallow: /orders
+Disallow: /order-success/
+Disallow: /qr/
+Disallow: /auth
+
+Sitemap: https://grad-flowers.vercel.app/sitemap.xml

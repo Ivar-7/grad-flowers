@@ -273,6 +273,11 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    match /designs/{designId} {
+      allow read: if resource.data.active == true || isStaffOrAdmin();
+      allow create, update: if isStaffOrAdmin();
+    }
+
     // Categories: public read, admin-only writes
     match /categories/{categoryId} {
       allow read: if true;

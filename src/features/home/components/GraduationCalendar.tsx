@@ -1,3 +1,4 @@
+import { GraduationCountdown } from './GraduationTicket'
 import { useCart } from '@/features/cart/state/useCart'
 import { Button } from '@/shared/ui/Button'
 import type { UpcomingGraduation } from '../state/useUpcomingGraduations'
@@ -35,7 +36,7 @@ export function GraduationCalendar({ graduations }: GraduationCalendarProps) {
             </p>
             <p className="mt-2 max-w-xl text-neutral-600 dark:text-neutral-400">
               New dates go up as universities announce them. You can still order
-              for any date and choose your station.
+              for address delivery.
             </p>
             <Button
               className="mt-6 rounded-xl font-semibold"
@@ -72,9 +73,14 @@ export function GraduationCalendar({ graduations }: GraduationCalendarProps) {
                   <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-400">
                     {graduation.weekday} · Pickup details confirmed on WhatsApp
                   </p>
-                  <p className="mt-0.5 text-sm text-neutral-500 dark:text-neutral-500">
-                    {graduation.schoolColors}
-                  </p>
+                  <div className="mt-2 text-neutral-700 dark:text-neutral-300">
+                    <GraduationCountdown graduation={graduation} />
+                    {graduation.startTimeProvisional && (
+                      <p className="mt-1 text-xs">
+                        Ceremony time to be confirmed
+                      </p>
+                    )}
+                  </div>
                 </div>
 
                 <button

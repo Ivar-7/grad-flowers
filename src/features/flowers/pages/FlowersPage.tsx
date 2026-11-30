@@ -7,12 +7,14 @@ import { FlowerFilter } from '../components/FlowerFilter'
 import { FlowerGrid } from '../components/FlowerGrid'
 import type { FlowerCategory } from '../types/flower.types'
 import { useCart } from '@/features/cart/state/useCart'
+import { SITE_CONFIG } from '@/shared/config/site.config'
 
 export function FlowersPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const categoryParam =
     (searchParams.get('category') as FlowerCategory) || 'all'
-  const colorParam = searchParams.get('color') || 'all'
+  const colorParam =
+    (SITE_CONFIG.ribbonSelectionEnabled && searchParams.get('color')) || 'all'
 
   return (
     <FlowersCatalog
@@ -116,7 +118,7 @@ function FlowersCatalog({
       <div className="mb-8 grid grid-cols-1 gap-3 rounded-2xl border border-rose-100 bg-rose-50/50 p-4 text-xs sm:text-sm dark:border-rose-950/60 dark:bg-rose-950/20 sm:grid-cols-3">
         <div className="flex items-center gap-2 text-rose-900 dark:text-rose-200">
           <Candy className="h-4 w-4 text-amber-500 shrink-0" />
-          <span>1-Tap Candy Upgrade on Mini & Classic</span>
+          <span>Candy Upgrades on Mini, Classic &amp; Premium</span>
         </div>
         <div className="flex items-center gap-2 text-rose-900 dark:text-rose-200">
           <QrCode className="h-4 w-4 text-rose-600 dark:text-rose-400 shrink-0" />

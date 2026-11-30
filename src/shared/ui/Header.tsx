@@ -1,7 +1,8 @@
 ﻿import { useState } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 import { motion, AnimatePresence } from 'motion/react'
-import { ShoppingBag, Package, Menu, X, CalendarHeart } from 'lucide-react'
+import { ShoppingBag, Package, Menu, X } from 'lucide-react'
+// import { CalendarHeart } from 'lucide-react'
 import { useAuth } from '@/features/auth/state/useAuth'
 import { useCart } from '@/features/cart/state/useCart'
 import { useReferral } from '@/shared/referral/useReferral'
@@ -85,12 +86,12 @@ export function Header() {
             <NavLink to="/flowers" className={navLinkClass}>
               Bouquets
             </NavLink>
-            <NavLink to="/leads" className={navLinkClass}>
+            {/* <NavLink to="/leads" className={navLinkClass}>
               <span className="flex items-center gap-1.5">
                 <CalendarHeart className="h-3.5 w-3.5" />
                 <span>Supply & Photos</span>
               </span>
-            </NavLink>
+            </NavLink> */}
             <NavLink to="/orders" className={navLinkClass}>
               <span className="flex items-center gap-1.5">
                 <Package className="h-3.5 w-3.5" />
@@ -202,13 +203,13 @@ export function Header() {
               >
                 Bouquets
               </NavLink>
-              <NavLink
+              {/* <NavLink
                 to="/leads"
                 onClick={() => setIsMobileMenuOpen(false)}
                 className={navLinkClass}
               >
                 Weekly Supply & Graduation Photos
-              </NavLink>
+              </NavLink> */}
               <NavLink
                 to="/orders"
                 onClick={() => setIsMobileMenuOpen(false)}

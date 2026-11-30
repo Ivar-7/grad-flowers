@@ -1,3 +1,9 @@
+import { Link } from 'react-router-dom'
+import type { CartItem } from '@/features/cart/types/cart.types'
+import { designCartItem } from '@/features/cart/state/designCartItem'
+import { useDesigns } from '@/features/flowers/state/useDesigns'
+import { getProductDesigns } from '@/features/flowers/api/designs.api'
+import { getUpcomingGraduations } from '@/features/home/state/useUpcomingGraduations'
 import { useEffect, useRef, useState } from 'react'
 import {
   MapPin,
@@ -49,22 +55,37 @@ export function ReviewStep({
   const checkout = usePayheroCheckout()
   const [orderError, setOrderError] = useState<string | null>(null)
   const [pendingOrder, setPendingOrder] = useState<Order | null>(null)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const submitting = useRef(false)
   const pendingOrderRef = useRef<Order | null>(null)
 
   const isDelivery = delivery.fulfillmentType === 'address-delivery'
   const deliveryFee = isDelivery ? SITE_CONFIG.sameDayDeliveryFeeKsh : 0
   const grandTotal = Math.ceil(summary.subtotal + deliveryFee)
 
-  // Suggest smaller bouquets the buyer hasn't added yet to boost order value
-  const existingFlowerIds = new Set(items.map((i) => i.flowerId))
+  const designCatalog = useDesigns()
+  const invalidItems = items.filter(
+    (item) =>
+      !getProductDesigns(designCatalog.designs, item.flowerId).some(
+        (design) =>
+          design.id === item.designId && design.price === item.unitPrice,
+      ),
+  )
+  const existingFlowerIds = new Set(items.map((item) => item.flowerId))
   const smallerSuggestions = SEEDED_FLOWERS.filter(
-    (f) =>
-      ['mini', 'mini-candy', 'single'].includes(f.id) &&
-      !existingFlowerIds.has(f.id),
-  ).slice(0, 2)
+    (flower) =>
+      ['mini', 'mini-candy', 'single'].includes(flower.id) &&
+      !existingFlowerIds.has(flower.id),
+  )
+    .flatMap((flower) =>
+      getProductDesigns(designCatalog.designs, flower.id)
+        .slice(0, 1)
+        .map((design) => designCartItem(flower, design, 1)),
+    )
+    .slice(0, 2)
 
   const { phase } = checkout
-  const isBusy = phase === 'initiating' || phase === 'awaiting'
+  const isBusy = isSubmitting || phase === 'initiating' || phase === 'awaiting'
   const errorMessage = orderError ?? checkout.errorMessage
 
   useEffect(() => {
@@ -79,31 +100,38 @@ export function ReviewStep({
     onSuccess(orderId)
   }, [phase, clearCart, onSuccess])
 
-  const handleAddSuggestion = (flowerId: string) => {
-    const prod = SEEDED_FLOWERS.find((f) => f.id === flowerId)
-    if (!prod) return
-    // Reset any stale pending order so the new total is used
+  const handleAddSuggestion = (item: Omit<CartItem, 'id' | 'totalPrice'>) => {
     pendingOrderRef.current = null
     setPendingOrder(null)
-    addItem({
-      flowerId: prod.id,
-      name: prod.name,
-      whatsInIt: prod.whatsInIt,
-      imageUrl: prod.imageUrl,
-      category: prod.category,
-      basePrice: prod.price,
-      tier: 'standard',
-      tierLabel: prod.whatsInIt,
-      unitPrice: prod.price,
-      quantity: 1,
-      ribbonColor: prod.ribbonColors[0] || 'Royal Blue',
-      addOns: [],
-    })
+    addItem(item)
   }
 
   const handlePlaceOrder = async () => {
     setOrderError(null)
+    if (
+      submitting.current ||
+      isBusy ||
+      designCatalog.isLoading ||
+      designCatalog.error ||
+      invalidItems.length
+    )
+      return
+    if (
+      !isDelivery &&
+      !getUpcomingGraduations().some(
+        (station) =>
+          station.campus === delivery.campusOrVenue &&
+          station.nextGraduationDate === delivery.deliveryDate,
+      )
+    ) {
+      setOrderError(
+        'This ceremony has ended. Go back to choose an upcoming ceremony or address delivery.',
+      )
+      return
+    }
 
+    submitting.current = true
+    setIsSubmitting(true)
     try {
       if (!pendingOrderRef.current) {
         const firstQrId = items.find((i) => i.qrMessageId)?.qrMessageId
@@ -139,6 +167,9 @@ export function ReviewStep({
       )
       logError(normalized, { feature: 'checkout', action: 'placeOrder' })
       setOrderError(normalized.userMessage)
+    } finally {
+      submitting.current = false
+      setIsSubmitting(false)
     }
   }
 
@@ -253,6 +284,35 @@ export function ReviewStep({
         </div>
       </div>
 
+      {designCatalog.error && (
+        <div role="alert" className="space-y-2 text-sm">
+          <p>{designCatalog.error.userMessage}</p>
+          <Button variant="outline" onClick={designCatalog.retry}>
+            Try again
+          </Button>
+        </div>
+      )}
+      {!designCatalog.isLoading &&
+        !designCatalog.error &&
+        invalidItems.length > 0 && (
+          <div
+            role="alert"
+            className="space-y-2 rounded-xl border border-amber-500 p-3 text-sm"
+          >
+            <p>
+              These bouquet designs changed or are no longer available. Remove
+              them from your basket and choose a design again.
+            </p>
+            <ul className="list-inside list-disc">
+              {invalidItems.map((item) => (
+                <li key={item.id}>{item.name}</li>
+              ))}
+            </ul>
+            <Link to="/cart" className="font-semibold underline">
+              Open basket
+            </Link>
+          </div>
+        )}
       {/* Pre-checkout Upsell: Suggest smaller bouquets */}
       {smallerSuggestions.length > 0 && !isBusy && (
         <div className="p-4 rounded-2xl border border-amber-200 dark:border-amber-900/50 bg-amber-50/60 dark:bg-amber-950/25 space-y-3">
@@ -263,13 +323,13 @@ export function ReviewStep({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {smallerSuggestions.map((prod) => (
               <div
-                key={prod.id}
+                key={prod.flowerId}
                 className="flex items-center justify-between gap-3 rounded-xl border border-amber-200/80 dark:border-amber-900/60 bg-white dark:bg-neutral-900 p-2.5"
               >
                 <div className="flex items-center gap-2.5 min-w-0">
                   <img
                     src={prod.imageUrl}
-                    alt={prod.name}
+                    alt={prod.imageAlt ?? prod.name}
                     className="h-11 w-11 rounded-lg object-cover shrink-0"
                   />
                   <div className="min-w-0">
@@ -277,7 +337,7 @@ export function ReviewStep({
                       {prod.name}
                     </p>
                     <p className="text-xs text-neutral-500 dark:text-neutral-400 truncate">
-                      {formatKsh(prod.price)}
+                      {formatKsh(prod.unitPrice)}
                     </p>
                   </div>
                 </div>
@@ -285,7 +345,7 @@ export function ReviewStep({
                   type="button"
                   size="sm"
                   variant="outline"
-                  onClick={() => handleAddSuggestion(prod.id)}
+                  onClick={() => handleAddSuggestion(prod)}
                   leftIcon={<Plus className="h-3.5 w-3.5" />}
                 >
                   Add
@@ -314,7 +374,7 @@ export function ReviewStep({
             <div className="flex items-center gap-3">
               <img
                 src={item.imageUrl}
-                alt={item.name}
+                alt={item.imageAlt ?? item.name}
                 className="h-10 w-10 rounded-lg object-cover"
               />
               <div>
@@ -322,9 +382,12 @@ export function ReviewStep({
                   {item.quantity}× {item.name}
                 </p>
                 <div className="flex items-center gap-1.5 text-xs text-neutral-500">
-                  <Badge variant="purple" className="text-xs py-0 px-1.5">
-                    {item.ribbonColor}
-                  </Badge>
+                  {SITE_CONFIG.ribbonSelectionEnabled && item.ribbonColor && (
+                    <Badge variant="purple" className="text-xs py-0 px-1.5">
+                      {item.ribbonColor}
+                    </Badge>
+                  )}
+                  {item.graduandTag && <span>{item.graduandTag}</span>}
                   {item.whatsInIt && <span>{item.whatsInIt}</span>}
                 </div>
               </div>
@@ -396,6 +459,11 @@ export function ReviewStep({
           variant="primary"
           size="lg"
           isLoading={isBusy}
+          disabled={
+            designCatalog.isLoading ||
+            Boolean(designCatalog.error) ||
+            invalidItems.length > 0
+          }
           onClick={handlePlaceOrder}
           rightIcon={<CheckCircle2 className="h-4 w-4" />}
           className="bg-emerald-600 hover:bg-emerald-700 text-white shadow-lg shadow-emerald-600/25"

@@ -5,7 +5,7 @@ import { formatKsh } from '@/shared/utils/currency'
 const STEPS = [
   {
     title: 'Pick a bouquet',
-    body: 'Choose your bouquet, school ribbon colour, and optional treats or QR voice/video card. No account needed.',
+    body: 'Choose a bouquet design and personalise it with a short card note or a QR voice or video message. No account needed.',
   },
   {
     title: 'Pay with M-Pesa',

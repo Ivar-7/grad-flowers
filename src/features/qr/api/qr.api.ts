@@ -1,3 +1,4 @@
+import { SITE_CONFIG } from '@/shared/config/site.config'
 import { doc, getDoc, setDoc } from 'firebase/firestore'
 import { getDownloadURL, ref, uploadBytes } from 'firebase/storage'
 import { db, storage } from '@/shared/firebase/firebase'
@@ -106,8 +107,6 @@ export async function fetchQrMessageById(
 
 export function getQrCardUrl(id: string): string {
   const origin =
-    typeof window !== 'undefined'
-      ? window.location.origin
-      : 'https://gradflowers.co.ke'
+    typeof window !== 'undefined' ? window.location.origin : SITE_CONFIG.siteUrl
   return `${origin}/qr/${encodeURIComponent(id)}`
 }

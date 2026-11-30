@@ -24,16 +24,33 @@ import { useCart } from '@/features/cart/state/useCart'
 import { useAuth } from '@/features/auth/state/useAuth'
 import { useReferral } from '@/shared/referral/useReferral'
 import { validateReferralCode } from '@/shared/referral/referral.api'
-import { SEEDED_FLOWERS } from '@/features/flowers/api/flowers.api'
+import {
+  SEEDED_FLOWERS,
+  formatFlowerRange,
+  getFlowerImageAlt,
+} from '@/features/flowers/api/flower-catalog'
+import { getProductDesigns } from '@/features/flowers/api/designs.api'
+import { useDesigns } from '@/features/flowers/state/useDesigns'
+import { useFlowers } from '@/features/flowers/state/useFlowers'
+import { DesignGallery } from '@/features/flowers/components/DesignGallery'
+import { designCartItem } from '@/features/cart/state/designCartItem'
+import type { QuickOrderOptions } from '@/features/cart/types/cart.types'
+import {
+  getUpcomingGraduations,
+  useUpcomingGraduations,
+} from '@/features/home/state/useUpcomingGraduations'
+import { logError } from '@/shared/errors/error-logger'
 import { QrMessageRecorder } from '@/features/qr/components/QrMessageRecorder'
 import { SITE_CONFIG } from '@/shared/config/site.config'
 import {
-  KENYAN_PICKUP_STATIONS,
   type CeremonyTimeSlot,
   type FulfillmentType,
   type Order,
 } from '../types/checkout.types'
-import { normalizeKenyanPhone } from '../types/checkout.schema'
+import {
+  DeliveryDetailsSchema,
+  normalizeKenyanPhone,
+} from '../types/checkout.schema'
 import { createOrder, saveSessionReceipt } from '../api/orders.api'
 import { usePayheroCheckout } from '../state/usePayheroCheckout'
 import { Button } from '@/shared/ui/Button'
@@ -54,11 +71,7 @@ export function QuickOrderModal() {
     <AnimatePresence>
       {quickOrder.isOpen && (
         <QuickOrderModalDialog
-          key={`${quickOrder.flowerId ?? 'classic'}-${quickOrder.venue ?? ''}-${quickOrder.date ?? ''}-${quickOrder.schoolColor ?? ''}`}
-          initialFlowerId={quickOrder.flowerId}
-          initialDate={quickOrder.date}
-          initialVenue={quickOrder.venue}
-          initialSchoolColor={quickOrder.schoolColor}
+          initialOptions={quickOrder}
           onClose={closeQuickOrder}
         />
       )}
@@ -67,18 +80,12 @@ export function QuickOrderModal() {
 }
 
 interface QuickOrderModalDialogProps {
-  initialFlowerId?: string
-  initialDate?: string
-  initialVenue?: string
-  initialSchoolColor?: string
+  initialOptions: QuickOrderOptions
   onClose: () => void
 }
 
 function QuickOrderModalDialog({
-  initialFlowerId,
-  initialDate,
-  initialVenue,
-  initialSchoolColor,
+  initialOptions,
   onClose: closeQuickOrder,
 }: QuickOrderModalDialogProps) {
   const { user } = useAuth()
@@ -87,32 +94,41 @@ function QuickOrderModalDialog({
   const checkout = usePayheroCheckout()
 
   const [selectedProductId, setSelectedProductId] = useState<string>(
-    initialFlowerId || 'classic',
+    initialOptions.flowerId || 'classic',
   )
   const [extraBouquetIds, setExtraBouquetIds] = useState<string[]>([])
-  const [quantity, setQuantity] = useState<number>(1)
+  const [quantity, setQuantity] = useState(initialOptions.quantity ?? 1)
+  const [selectedDesignId, setSelectedDesignId] = useState(
+    initialOptions.designId,
+  )
+  const [cardMessage, setCardMessage] = useState(
+    initialOptions.cardMessage ?? '',
+  )
+  const catalog = useFlowers()
+  const designCatalog = useDesigns()
+  const stations = useUpcomingGraduations()
   const [selectedRibbon, setSelectedRibbon] = useState<string>(
-    initialSchoolColor || 'Royal Blue',
+    initialOptions.schoolColor ?? '',
   )
   const [fulfillmentType, setFulfillmentType] =
     useState<FulfillmentType>('event-pickup')
-  const [stationId, setStationId] = useState<string>(() => {
-    if (initialVenue) {
-      const matched = KENYAN_PICKUP_STATIONS.find((s) =>
-        s.campus.toLowerCase().includes(initialVenue.toLowerCase()),
-      )
-      if (matched) return matched.id
-    }
-    return KENYAN_PICKUP_STATIONS[0]?.id ?? 'tuk'
-  })
+  const [stationId, setStationId] = useState(
+    () =>
+      stations.find((station) => station.campus === initialOptions.venue)?.id ??
+      '',
+  )
   const [deliveryArea, setDeliveryArea] = useState<string>('')
   const [deliveryAddress, setDeliveryAddress] = useState<string>('')
   const [timeSlot, setTimeSlot] = useState<CeremonyTimeSlot>('morning-ceremony')
   const [deliveryDate, setDeliveryDate] = useState<string>(
-    initialDate || getDefaultDate(),
+    initialOptions.date || getDefaultDate(),
   )
   const [recipientName, setRecipientName] = useState<string>('')
-  const [graduandName, setGraduandName] = useState<string>('')
+  const [graduandName, setGraduandName] = useState(
+    initialOptions.graduandTag === 'Hongera!'
+      ? ''
+      : (initialOptions.graduandTag ?? ''),
+  )
   const [recipientEmail, setRecipientEmail] = useState<string>('')
   const [mpesaPhone, setMpesaPhone] = useState<string>('')
   const [refInput, setRefInput] = useState<string>(referrer ?? '')
@@ -120,43 +136,65 @@ function QuickOrderModalDialog({
     'idle' | 'checking' | 'valid' | 'invalid'
   >(referrer ? 'valid' : 'idle')
   const [showQrRecorder, setShowQrRecorder] = useState<boolean>(false)
-  const [qrMessageId, setQrMessageId] = useState<string | undefined>(undefined)
+  const [qrMessageId, setQrMessageId] = useState(initialOptions.qrMessageId)
   const [formError, setFormError] = useState<string | null>(null)
   const [pendingOrder, setPendingOrder] = useState<Order | null>(null)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const submitting = useRef(false)
   const pendingOrderRef = useRef<Order | null>(null)
+  const pendingInput = useRef<string | null>(null)
 
+  const products = catalog.isLoading ? SEEDED_FLOWERS : catalog.flowers
   const selectedProduct =
-    SEEDED_FLOWERS.find((f) => f.id === selectedProductId) ?? SEEDED_FLOWERS[3]!
+    products.find((product) => product.id === selectedProductId) ??
+    SEEDED_FLOWERS.find((product) => product.id === 'classic')!
+  const designs = getProductDesigns(designCatalog.designs, selectedProduct.id)
+  const selectedDesign = designs.find(
+    (design) => design.id === selectedDesignId,
+  )
 
-  const extraProducts = extraBouquetIds
-    .map((id) => SEEDED_FLOWERS.find((f) => f.id === id))
-    .filter((f): f is NonNullable<typeof f> => Boolean(f))
-
-  const smallerSuggestions = SEEDED_FLOWERS.filter(
-    (f) =>
-      ['mini', 'mini-candy', 'single'].includes(f.id) &&
-      f.id !== selectedProduct.id,
-  ).slice(0, 2)
+  const smallerSuggestions = products
+    .filter(
+      (flower) =>
+        ['mini', 'mini-candy', 'single'].includes(flower.id) &&
+        flower.id !== selectedProduct.id,
+    )
+    .flatMap((flower) =>
+      getProductDesigns(designCatalog.designs, flower.id)
+        .slice(0, 1)
+        .map((design) => ({
+          ...designCartItem(flower, design, 1),
+          id: `${flower.id}-${design.id}`,
+          totalPrice: design.price,
+        })),
+    )
+    .slice(0, 2)
+  const extraProducts = smallerSuggestions.filter((suggestion) =>
+    extraBouquetIds.includes(suggestion.id),
+  )
 
   const candyUpgradeTarget = selectedProduct.candyUpgradeTargetId
-    ? SEEDED_FLOWERS.find((f) => f.id === selectedProduct.candyUpgradeTargetId)
+    ? products.find((f) => f.id === selectedProduct.candyUpgradeTargetId)
     : null
   const candyBaseProduct = selectedProduct.candyBaseId
-    ? SEEDED_FLOWERS.find((f) => f.id === selectedProduct.candyBaseId)
+    ? products.find((f) => f.id === selectedProduct.candyBaseId)
     : null
 
   const activeStation =
-    KENYAN_PICKUP_STATIONS.find((s) => s.id === stationId) ??
-    KENYAN_PICKUP_STATIONS[0]!
-
-  const isDelivery = fulfillmentType === 'address-delivery'
+    stations.find((station) => station.id === stationId) ?? stations[0]
+  const isDelivery = fulfillmentType === 'address-delivery' || !activeStation
   const deliveryFee = isDelivery ? SITE_CONFIG.sameDayDeliveryFeeKsh : 0
-  const extrasTotal = extraProducts.reduce((sum, p) => sum + p.price, 0)
-  const subtotalAmount = selectedProduct.price * quantity + extrasTotal
+  const extrasTotal = extraProducts.reduce(
+    (sum, product) => sum + product.unitPrice,
+    0,
+  )
+  const subtotalAmount = (selectedDesign?.price ?? 0) * quantity + extrasTotal
   const totalAmount = subtotalAmount + deliveryFee
 
   const isBusy =
-    checkout.phase === 'initiating' || checkout.phase === 'awaiting'
+    isSubmitting ||
+    checkout.phase === 'initiating' ||
+    checkout.phase === 'awaiting'
   const combinedError = formError ?? checkout.errorMessage
 
   useEffect(() => {
@@ -172,11 +210,8 @@ function QuickOrderModalDialog({
   }, [checkout.phase, closeQuickOrder, navigate])
 
   const handleToggleCandy = () => {
-    if (candyUpgradeTarget) {
-      setSelectedProductId(candyUpgradeTarget.id)
-    } else if (candyBaseProduct) {
-      setSelectedProductId(candyBaseProduct.id)
-    }
+    const next = candyUpgradeTarget ?? candyBaseProduct
+    if (next) setSelectedProductId(next.id)
   }
 
   const handleToggleExtra = (id: string) => {
@@ -209,6 +244,22 @@ function QuickOrderModalDialog({
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
     setFormError(null)
+    if (submitting.current || isBusy) return
+    if (!selectedDesign || designCatalog.error || catalog.isLoading) {
+      setFormError('Choose a bouquet design to continue.')
+      return
+    }
+    if (
+      !isDelivery &&
+      !getUpcomingGraduations().some(
+        (station) => station.id === activeStation.id,
+      )
+    ) {
+      setFormError(
+        'This ceremony has ended. Choose an upcoming ceremony or address delivery.',
+      )
+      return
+    }
 
     const cleanName = recipientName.trim()
     if (cleanName.length < 2) {
@@ -238,72 +289,51 @@ function QuickOrderModalDialog({
       return
     }
 
+    submitting.current = true
+    setIsSubmitting(true)
     try {
-      if (!pendingOrderRef.current) {
-        const orderItems = [
-          {
-            id: `${selectedProduct.id}-${Date.now()}`,
-            flowerId: selectedProduct.id,
-            name: selectedProduct.name,
-            whatsInIt: selectedProduct.whatsInIt,
-            imageUrl: selectedProduct.imageUrl,
-            category: selectedProduct.category,
-            basePrice: selectedProduct.price,
-            tier: 'standard' as const,
-            tierLabel: selectedProduct.whatsInIt,
-            unitPrice: selectedProduct.price,
-            quantity,
-            ribbonColor: selectedRibbon,
-            qrMessageId,
-            addOns: [],
-            totalPrice: selectedProduct.price * quantity,
-          },
-          ...extraProducts.map((extra, idx) => ({
-            id: `${extra.id}-extra-${Date.now()}-${idx}`,
-            flowerId: extra.id,
-            name: extra.name,
-            whatsInIt: extra.whatsInIt,
-            imageUrl: extra.imageUrl,
-            category: extra.category,
-            basePrice: extra.price,
-            tier: 'standard' as const,
-            tierLabel: extra.whatsInIt,
-            unitPrice: extra.price,
-            quantity: 1,
-            ribbonColor: selectedRibbon,
-            addOns: [],
-            totalPrice: extra.price,
-          })),
-        ]
-
-        const created = await createOrder({
-          userId: user ? user.uid : null,
-          userEmail: cleanEmail,
-          referrer,
-          qrMessageId,
-          items: orderItems,
-          summary: {
-            subtotal: subtotalAmount,
-            deliveryFee,
-            total: totalAmount,
-          },
-          delivery: {
-            fulfillmentType,
-            recipientName: cleanName,
-            graduandName: graduandName.trim() || undefined,
-            recipientEmail: cleanEmail,
-            recipientPhone: cleanPhone,
-            campusOrVenue: isDelivery
-              ? deliveryArea.trim()
-              : activeStation.campus,
-            venueAddress: isDelivery
-              ? deliveryAddress.trim()
-              : activeStation.stationName,
-            deliveryDate: deliveryDate || getDefaultDate(),
-            ceremonyTimeSlot: timeSlot,
-          },
-          paymentMethod: 'mpesa',
-        })
+      const delivery = DeliveryDetailsSchema.parse({
+        fulfillmentType: isDelivery ? 'address-delivery' : 'event-pickup',
+        recipientName: cleanName,
+        graduandName: graduandName.trim() || undefined,
+        recipientEmail: cleanEmail,
+        recipientPhone: cleanPhone,
+        campusOrVenue: isDelivery ? deliveryArea.trim() : activeStation.campus,
+        venueAddress: isDelivery
+          ? deliveryAddress.trim()
+          : activeStation.stationName,
+        deliveryDate: isDelivery
+          ? deliveryDate
+          : activeStation.nextGraduationDate,
+        ceremonyTimeSlot: timeSlot,
+      })
+      const mainItem = {
+        ...designCartItem(selectedProduct, selectedDesign, quantity),
+        id: 'main',
+        totalPrice: selectedDesign.price * quantity,
+        graduandTag: graduandName.trim() || 'Hongera!',
+        cardMessage: selectedProduct.includesQrCard
+          ? undefined
+          : cardMessage.trim() || undefined,
+        qrMessageId: selectedProduct.includesQrCard ? qrMessageId : undefined,
+        ribbonColor: SITE_CONFIG.ribbonSelectionEnabled
+          ? selectedRibbon || undefined
+          : undefined,
+      }
+      const input = {
+        userId: user?.uid ?? null,
+        userEmail: cleanEmail,
+        referrer,
+        qrMessageId: mainItem.qrMessageId,
+        items: [mainItem, ...extraProducts],
+        summary: { subtotal: subtotalAmount, deliveryFee, total: totalAmount },
+        delivery,
+        paymentMethod: 'mpesa' as const,
+      }
+      const fingerprint = JSON.stringify(input)
+      if (!pendingOrderRef.current || pendingInput.current !== fingerprint) {
+        const created = await createOrder(input)
+        pendingInput.current = fingerprint
         pendingOrderRef.current = created
         setPendingOrder(created)
       }
@@ -316,9 +346,15 @@ function QuickOrderModalDialog({
         userId: user ? user.uid : null,
       })
     } catch (err) {
-      setFormError(
-        normalizeError(err, 'Could not start M-Pesa payment.').userMessage,
+      const normalized = normalizeError(
+        err,
+        'Could not save your order. Please try again.',
       )
+      logError(normalized, { feature: 'checkout', action: 'quickOrder' })
+      setFormError(normalized.userMessage)
+    } finally {
+      submitting.current = false
+      setIsSubmitting(false)
     }
   }
 
@@ -337,6 +373,12 @@ function QuickOrderModalDialog({
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.95, y: 12 }}
         transition={{ duration: 0.2 }}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="quick-order-title"
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') closeQuickOrder()
+        }}
         className="relative z-10 w-full max-w-2xl max-h-screen overflow-y-auto rounded-3xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 shadow-2xl"
       >
         {/* Header */}
@@ -347,7 +389,10 @@ function QuickOrderModalDialog({
             </span>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-base sm:text-lg font-extrabold text-neutral-900 dark:text-white">
+                <h2
+                  id="quick-order-title"
+                  className="text-base sm:text-lg font-extrabold text-neutral-900 dark:text-white"
+                >
                   Order in 60 Seconds
                 </h2>
                 <Badge variant="success" className="text-xs">
@@ -402,7 +447,7 @@ function QuickOrderModalDialog({
               1. Pick Your Bouquet
             </label>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-              {SEEDED_FLOWERS.map((prod) => {
+              {products.map((prod) => {
                 const isSelected = prod.id === selectedProduct.id
                 return (
                   <button
@@ -412,8 +457,9 @@ function QuickOrderModalDialog({
                       pendingOrderRef.current = null
                       setPendingOrder(null)
                       setSelectedProductId(prod.id)
+                      setSelectedDesignId(undefined)
                       setExtraBouquetIds((prev) =>
-                        prev.filter((id) => id !== prod.id),
+                        prev.filter((id) => !id.startsWith(`${prod.id}-`)),
                       )
                     }}
                     className={`flex flex-col text-left overflow-hidden rounded-2xl border transition-all cursor-pointer ${
@@ -424,7 +470,7 @@ function QuickOrderModalDialog({
                   >
                     <img
                       src={prod.imageUrl}
-                      alt={prod.name}
+                      alt={getFlowerImageAlt(prod)}
                       className="h-20 w-full object-cover bg-neutral-100 dark:bg-neutral-800"
                     />
                     <div className="p-2.5 flex flex-col flex-1 w-full">
@@ -440,7 +486,7 @@ function QuickOrderModalDialog({
                         {prod.whatsInIt}
                       </span>
                       <span className="text-sm font-extrabold text-rose-600 dark:text-rose-400 mt-1">
-                        {formatKsh(prod.price)}
+                        {formatFlowerRange(prod)}
                       </span>
                     </div>
                   </button>
@@ -473,34 +519,48 @@ function QuickOrderModalDialog({
               </div>
             )}
 
+            <div className="mt-4 space-y-2">
+              <h3 className="text-sm font-semibold">Choose your design</h3>
+              <DesignGallery
+                designs={designs}
+                selectedId={selectedDesignId}
+                onSelect={setSelectedDesignId}
+                isLoading={catalog.isLoading || designCatalog.isLoading}
+                error={designCatalog.error}
+                onRetry={designCatalog.retry}
+              />
+            </div>
+
             {/* Quantity & School Ribbon Colour */}
             <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-1.5 flex-wrap">
-                <span className="text-xs font-semibold text-neutral-500 mr-1">
-                  Ribbon:
-                </span>
-                {[
-                  'Royal Blue',
-                  'Gold',
-                  'Crimson Red',
-                  'Emerald Green',
-                  'Purple',
-                  'White',
-                ].map((color) => (
-                  <button
-                    key={color}
-                    type="button"
-                    onClick={() => setSelectedRibbon(color)}
-                    className={`px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
-                      selectedRibbon === color
-                        ? 'border-rose-600 bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 font-bold'
-                        : 'border-neutral-200 dark:border-neutral-800 text-neutral-600 dark:text-neutral-400'
-                    }`}
-                  >
-                    {color}
-                  </button>
-                ))}
-              </div>
+              {SITE_CONFIG.ribbonSelectionEnabled && (
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span className="text-xs font-semibold text-neutral-500 mr-1">
+                    Ribbon:
+                  </span>
+                  {[
+                    'Royal Blue',
+                    'Gold',
+                    'Crimson Red',
+                    'Emerald Green',
+                    'Purple',
+                    'White',
+                  ].map((color) => (
+                    <button
+                      key={color}
+                      type="button"
+                      onClick={() => setSelectedRibbon(color)}
+                      className={`px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
+                        selectedRibbon === color
+                          ? 'border-rose-600 bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 font-bold'
+                          : 'border-neutral-200 dark:border-neutral-800 text-neutral-600 dark:text-neutral-400'
+                      }`}
+                    >
+                      {color}
+                    </button>
+                  ))}
+                </div>
+              )}
 
               <div className="flex items-center gap-2">
                 <span className="text-xs font-semibold text-neutral-500">
@@ -526,7 +586,7 @@ function QuickOrderModalDialog({
                     onClick={() => {
                       pendingOrderRef.current = null
                       setPendingOrder(null)
-                      setQuantity((q) => q + 1)
+                      setQuantity((q) => Math.min(100, q + 1))
                     }}
                     className="px-2.5 py-1 text-xs font-bold cursor-pointer"
                   >
@@ -536,8 +596,20 @@ function QuickOrderModalDialog({
               </div>
             </div>
 
+            {selectedDesign && !selectedProduct.includesQrCard && (
+              <label className="mt-3 block space-y-1 text-xs font-semibold">
+                <span>Short card note (optional)</span>
+                <textarea
+                  value={cardMessage}
+                  onChange={(event) => setCardMessage(event.target.value)}
+                  rows={2}
+                  maxLength={250}
+                  className="w-full rounded-xl border border-neutral-300 bg-white p-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+                />
+              </label>
+            )}
             {/* Optional QR Voice/Video Message for Classic & Premium */}
-            {selectedProduct.includesQrCard && (
+            {selectedDesign && selectedProduct.includesQrCard && (
               <div className="mt-3">
                 {!showQrRecorder && !qrMessageId ? (
                   <button
@@ -575,6 +647,7 @@ function QuickOrderModalDialog({
             <div className="grid grid-cols-2 gap-2.5">
               <button
                 type="button"
+                disabled={!activeStation}
                 onClick={() => {
                   pendingOrderRef.current = null
                   setPendingOrder(null)
@@ -590,7 +663,9 @@ function QuickOrderModalDialog({
                 <div>
                   <span className="block">Event Pickup (Free)</span>
                   <span className="text-xs font-normal text-neutral-500">
-                    Vendor handoff
+                    {activeStation
+                      ? 'Vendor handoff'
+                      : 'No upcoming ceremonies'}
                   </span>
                 </div>
               </button>
@@ -634,17 +709,11 @@ function QuickOrderModalDialog({
                     <MapPin className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-rose-500" />
                     <select
                       id="quick-station"
-                      value={stationId}
-                      onChange={(e) => {
-                        setStationId(e.target.value)
-                        const st = KENYAN_PICKUP_STATIONS.find(
-                          (s) => s.id === e.target.value,
-                        )
-                        if (st) setDeliveryDate(st.nextGraduationDate)
-                      }}
+                      value={activeStation.id}
+                      onChange={(event) => setStationId(event.target.value)}
                       className="w-full pl-10 pr-3.5 py-2.5 text-xs sm:text-sm rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-neutral-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-rose-500 cursor-pointer"
                     >
-                      {KENYAN_PICKUP_STATIONS.map((station) => (
+                      {stations.map((station) => (
                         <option key={station.id} value={station.id}>
                           {station.campus} ({station.nextGraduationDate})
                         </option>
@@ -666,8 +735,8 @@ function QuickOrderModalDialog({
                       id="quick-date"
                       type="date"
                       required
-                      value={deliveryDate}
-                      onChange={(e) => setDeliveryDate(e.target.value)}
+                      value={activeStation.nextGraduationDate}
+                      readOnly
                       className="w-full pl-9 pr-3 py-2.5 text-xs sm:text-sm rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-neutral-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-rose-500 cursor-pointer"
                     />
                   </div>
@@ -708,6 +777,18 @@ function QuickOrderModalDialog({
                     placeholder="e.g. Apt 4B, Ring Rd"
                     className="w-full px-3 py-2.5 text-xs sm:text-sm rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-neutral-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-rose-500"
                   />
+                </div>
+                <div>
+                  <label className="block space-y-1 text-xs font-semibold">
+                    <span>Delivery date</span>
+                    <input
+                      type="date"
+                      required
+                      value={deliveryDate}
+                      onChange={(event) => setDeliveryDate(event.target.value)}
+                      className="w-full rounded-xl border border-neutral-300 bg-white px-3 py-2.5 dark:border-neutral-700 dark:bg-neutral-900"
+                    />
+                  </label>
                 </div>
                 <div>
                   <label
@@ -902,7 +983,7 @@ function QuickOrderModalDialog({
                       <div className="flex items-center gap-2 min-w-0">
                         <img
                           src={prod.imageUrl}
-                          alt={prod.name}
+                          alt={prod.imageAlt ?? prod.name}
                           className="h-9 w-9 rounded-lg object-cover shrink-0"
                         />
                         <div className="min-w-0">
@@ -910,7 +991,7 @@ function QuickOrderModalDialog({
                             {prod.name}
                           </span>
                           <span className="block text-xs text-neutral-500">
-                            +{formatKsh(prod.price)}
+                            +{formatKsh(prod.unitPrice)}
                           </span>
                         </div>
                       </div>
@@ -989,10 +1070,17 @@ function QuickOrderModalDialog({
               variant="primary"
               size="lg"
               isLoading={isBusy}
+              disabled={
+                !selectedDesign ||
+                Boolean(designCatalog.error) ||
+                catalog.isLoading
+              }
               rightIcon={<CheckCircle2 className="h-5 w-5" />}
               className="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 text-white shadow-lg shadow-emerald-600/25 px-6"
             >
-              Pay {formatKsh(totalAmount)} via M-Pesa
+              {selectedDesign
+                ? `Pay ${formatKsh(totalAmount)} via M-Pesa`
+                : 'Choose a design to pay'}
             </Button>
           </div>
         </form>

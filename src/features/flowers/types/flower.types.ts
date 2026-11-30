@@ -7,8 +7,10 @@ export interface Flower {
   whatsInIt: string
   description: string
   price: number
+  maxPrice?: number
   category: FlowerCategory
   imageUrl: string
+  imageAlt?: string
   isFeatured: boolean
   inStock: boolean
   ribbonColors: string[]

@@ -1,4 +1,5 @@
 import { MotionConfig } from 'motion/react'
+import { SITE_CONFIG } from '@/shared/config/site.config'
 import { useFlowers } from '@/features/flowers/state/useFlowers'
 import { useUpcomingGraduations } from '../state/useUpcomingGraduations'
 import { HeroSection } from '../components/HeroSection'
@@ -8,8 +9,9 @@ import { GraduationCalendar } from '../components/GraduationCalendar'
 import { RibbonSection } from '../components/RibbonSection'
 import { JokeSection } from '../components/JokeSection'
 import { FaqSection } from '../components/FaqSection'
-import { MoreServices } from '../components/MoreServices'
+// import { MoreServices } from '../components/MoreServices'
 import { OrderCta } from '../components/OrderCta'
+import { CustomBouquetSection } from '../components/CustomBouquetSection'
 
 export function HomePage() {
   const catalog = useFlowers()
@@ -27,10 +29,11 @@ export function HomePage() {
         />
         <HowItWorksSection flowers={catalog.flowers} />
         <GraduationCalendar graduations={graduations} />
-        <RibbonSection />
+        {SITE_CONFIG.ribbonSelectionEnabled && <RibbonSection />}
         <JokeSection />
         <FaqSection />
-        <MoreServices />
+        <CustomBouquetSection />
+        {/* <MoreServices /> */}
         <OrderCta />
       </div>
     </MotionConfig>

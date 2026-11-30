@@ -51,9 +51,7 @@ export function normalizeError(
   // Zod Validation Error
   if (error instanceof ZodError) {
     const firstIssue = error.issues[0]
-    const userMessage = firstIssue
-      ? `${firstIssue.path.join('.') || 'Field'}: ${firstIssue.message}`
-      : 'Validation failed on input.'
+    const userMessage = firstIssue?.message ?? 'Validation failed on input.'
 
     return new AppError({
       code: 'VALIDATION_ERROR',
@@ -72,6 +70,27 @@ export function normalizeError(
       typeof fbError.code === 'string' ? fbError.code : 'FIREBASE_ERROR'
     const techMsg =
       typeof fbError.message === 'string' ? fbError.message : String(error)
+
+    if (code.startsWith('functions/')) {
+      const details = 'details' in error ? error.details : null
+      const userMessage =
+        typeof details === 'object' &&
+        details !== null &&
+        'userMessage' in details &&
+        typeof details.userMessage === 'string' &&
+        details.userMessage.trim()
+          ? details.userMessage
+          : code === 'functions/invalid-argument' ||
+              code === 'functions/failed-precondition'
+            ? techMsg
+            : fallbackMessage
+      return new AppError({
+        code,
+        userMessage,
+        technicalMessage: techMsg,
+        cause: error,
+      })
+    }
 
     if (code.startsWith('auth/')) {
       const userMessage =

@@ -50,16 +50,16 @@ export function HeroSection({ nextGraduation }: HeroSectionProps) {
             </p>
 
             <h1 className="mt-5 font-display text-5xl leading-none font-semibold tracking-tight text-balance text-neutral-900 sm:text-6xl lg:text-7xl dark:text-white">
-              They did the four years.{' '}
+              Graduation flowers{' '}
               <em className="block text-rose-600 dark:text-rose-400">
-                You bring the flowers.
+                in Nairobi.
               </em>
             </h1>
 
             <p className="mt-6 max-w-xl text-lg leading-relaxed text-neutral-700 dark:text-neutral-300">
-              Hand-tied Kenyan rose bouquets for graduation day. Pay with M-Pesa
-              and choose graduation event pickup or delivery straight to your
-              address.
+              From single fresh roses to premium bouquets grown by Kenyan
+              farmers. Pay with M-Pesa and pick up at your Nairobi graduation or
+              have flowers delivered to your door.
             </p>
 
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -102,7 +102,7 @@ export function HeroSection({ nextGraduation }: HeroSectionProps) {
           >
             <img
               src={HERO_PHOTO}
-              alt="Fresh pink and cream graduation rose bouquet in blush wrap"
+              alt="Grand pink rose graduation bouquet with greenery, Nairobi"
               fetchPriority="high"
               className="aspect-square w-full rounded-3xl bg-orange-100 object-cover shadow-xl sm:aspect-4/5 dark:bg-neutral-900"
             />

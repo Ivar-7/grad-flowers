@@ -10,7 +10,10 @@ import {
   getCallbackUrl,
   normalizePhone,
 } from './config.js'
-import { computeAuthoritativeOrderTotal } from '../app/pricing.js'
+import {
+  computeAuthoritativeOrderTotal,
+  UnavailableBouquetDesignError,
+} from '../app/pricing.js'
 
 const db = getFirestore()
 
@@ -37,13 +40,13 @@ export const startPayheroPayment = onCall(async (request) => {
     ((request.data?.metadata as Record<string, unknown> | undefined)
       ?.orderId as string | undefined)
 
-  if (!rawPhone) {
-    throw new HttpsError('invalid-argument', 'phoneNumber is required.')
+  if (typeof rawPhone !== 'string' || !rawPhone) {
+    throw new HttpsError('invalid-argument', 'Enter the M-Pesa phone number.')
   }
-  if (!description) {
+  if (typeof description !== 'string' || !description) {
     throw new HttpsError('invalid-argument', 'description is required.')
   }
-  if (!rawOrderId || !SAFE_ORDER_ID_REGEX.test(rawOrderId)) {
+  if (typeof rawOrderId !== 'string' || !SAFE_ORDER_ID_REGEX.test(rawOrderId)) {
     throw new HttpsError('invalid-argument', 'A valid orderId is required.')
   }
 
@@ -66,6 +69,12 @@ export const startPayheroPayment = onCall(async (request) => {
   try {
     authoritative = await computeAuthoritativeOrderTotal(db, orderData)
   } catch (err) {
+    if (err instanceof UnavailableBouquetDesignError) {
+      throw new HttpsError(
+        'failed-precondition',
+        'A bouquet design is no longer available. Choose another design and try again.',
+      )
+    }
     logger.warn('startPayheroPayment: invalid order items', {
       orderId: rawOrderId,
       err,
@@ -88,7 +97,7 @@ export const startPayheroPayment = onCall(async (request) => {
     })
     throw new HttpsError(
       'invalid-argument',
-      `Payment amount does not match the order total (KSh ${expectedAmount}).`,
+      `The order total has changed to KSh ${expectedAmount}. Review your basket before retrying.`,
     )
   }
 
@@ -109,7 +118,7 @@ export const startPayheroPayment = onCall(async (request) => {
         ? orderData.userEmail
         : ''
 
-  if (orderOwnerId && uid && orderOwnerId !== uid) {
+  if (orderOwnerId && orderOwnerId !== uid) {
     throw new HttpsError(
       'permission-denied',
       'Order belongs to a different account.',
@@ -122,6 +131,23 @@ export const startPayheroPayment = onCall(async (request) => {
       'invalid-argument',
       'Invalid phone number. Use format 07xxxxxxxx or 01xxxxxxxx.',
     )
+  }
+
+  let channelId: number
+  let callbackUrl: string
+  let authorization: string
+  try {
+    channelId = getChannelId()
+    callbackUrl = getCallbackUrl()
+    authorization = getPayheroAuth()
+  } catch (error) {
+    logger.error('startPayheroPayment: PayHero configuration unavailable', {
+      error,
+    })
+    throw new HttpsError('unavailable', 'M-Pesa is temporarily unavailable.', {
+      userMessage:
+        'M-Pesa is temporarily unavailable. Please try again shortly.',
+    })
   }
 
   // Ensure the stored order summary reflects the server-verified totals
@@ -147,6 +173,7 @@ export const startPayheroPayment = onCall(async (request) => {
     customerName,
     customerEmail,
     amount: expectedAmount,
+    authoritative,
     phone,
     description,
     status: 'pending',
@@ -163,15 +190,15 @@ export const startPayheroPayment = onCall(async (request) => {
         amount: expectedAmount,
         phone_number: phone,
         customer_name: customerName,
-        channel_id: getChannelId(),
+        channel_id: channelId,
         provider: 'm-pesa',
         external_reference: paymentId,
-        callback_url: getCallbackUrl(),
+        callback_url: callbackUrl,
         description,
       },
       {
         headers: {
-          Authorization: `Basic ${getPayheroAuth()}`,
+          Authorization: `Basic ${authorization}`,
           'Content-Type': 'application/json',
         },
         timeout: 30_000,
@@ -194,16 +221,18 @@ export const startPayheroPayment = onCall(async (request) => {
     }
     const errMsg = e?.response?.data?.message ?? e?.message ?? 'PayHero error'
 
-    await paymentRef.update({ status: 'failed', errorMessage: errMsg })
+    await paymentRef.update({
+      status: 'failed',
+      errorMessage: 'M-Pesa did not send a payment prompt. Please try again.',
+    })
 
     logger.error('startPayheroPayment: STK push failed', {
       paymentId,
       uid,
       errMsg,
     })
-    throw new HttpsError(
-      'internal',
-      'Failed to initiate payment. Please try again.',
-    )
+    throw new HttpsError('internal', 'Failed to initiate payment.', {
+      userMessage: 'M-Pesa did not send a payment prompt. Please try again.',
+    })
   }
 })

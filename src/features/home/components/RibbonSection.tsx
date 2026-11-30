@@ -48,7 +48,7 @@ const RIBBONS: RibbonOption[] = [
 
 function getMatchingCampuses(ribbonName: string): string[] {
   return KENYAN_PICKUP_STATIONS.filter((station) =>
-    station.schoolColors.includes(ribbonName),
+    station.schoolColors?.includes(ribbonName),
   ).map((station) => station.campus)
 }
 

@@ -1,3 +1,7 @@
+import {
+  getUpcomingGraduations,
+  useUpcomingGraduations,
+} from '@/features/home/state/useUpcomingGraduations'
 import { useState, type FormEvent } from 'react'
 import {
   User,
@@ -13,11 +17,10 @@ import {
   Tag,
   CheckCircle2,
 } from 'lucide-react'
-import {
-  KENYAN_PICKUP_STATIONS,
-  type CeremonyTimeSlot,
-  type DeliveryDetails,
-  type FulfillmentType,
+import type {
+  CeremonyTimeSlot,
+  DeliveryDetails,
+  FulfillmentType,
 } from '../types/checkout.types'
 import { DeliveryDetailsSchema } from '../types/checkout.schema'
 import { useReferral } from '@/shared/referral/useReferral'
@@ -73,6 +76,14 @@ function getDefaultDeliveryDate(): string {
 export function DeliveryStep({ initialValues, onSubmit }: DeliveryStepProps) {
   const { referrer, setReferrer, clearReferrer } = useReferral()
 
+  const stations = useUpcomingGraduations()
+  const [selectedCampus, setSelectedCampus] = useState(
+    initialValues.fulfillmentType === 'event-pickup'
+      ? initialValues.campusOrVenue
+      : '',
+  )
+  const station =
+    stations.find((option) => option.campus === selectedCampus) ?? stations[0]
   const [fulfillmentType, setFulfillmentType] = useState<FulfillmentType>(
     initialValues.fulfillmentType || 'event-pickup',
   )
@@ -89,13 +100,20 @@ export function DeliveryStep({ initialValues, onSubmit }: DeliveryStepProps) {
     initialValues.recipientPhone,
   )
   const [campusOrVenue, setCampusOrVenue] = useState(
-    initialValues.campusOrVenue || KENYAN_PICKUP_STATIONS[0]!.campus,
+    initialValues.fulfillmentType === 'address-delivery'
+      ? initialValues.campusOrVenue
+      : '',
   )
   const [venueAddress, setVenueAddress] = useState(
-    initialValues.venueAddress || KENYAN_PICKUP_STATIONS[0]!.stationName,
+    initialValues.fulfillmentType === 'address-delivery'
+      ? initialValues.venueAddress
+      : '',
   )
   const [deliveryDate, setDeliveryDate] = useState(
-    () => initialValues.deliveryDate || getDefaultDeliveryDate(),
+    () =>
+      (initialValues.fulfillmentType === 'address-delivery' &&
+        initialValues.deliveryDate) ||
+      getDefaultDeliveryDate(),
   )
   const [ceremonyTimeSlot, setCeremonyTimeSlot] = useState<CeremonyTimeSlot>(
     initialValues.ceremonyTimeSlot || 'morning-ceremony',
@@ -112,28 +130,7 @@ export function DeliveryStep({ initialValues, onSubmit }: DeliveryStepProps) {
 
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
-  const handleFulfillmentChange = (mode: FulfillmentType) => {
-    setFulfillmentType(mode)
-    if (mode === 'event-pickup') {
-      const first = KENYAN_PICKUP_STATIONS[0]!
-      setCampusOrVenue(first.campus)
-      setVenueAddress(first.stationName)
-      setDeliveryDate(first.nextGraduationDate)
-    } else {
-      setCampusOrVenue('')
-      setVenueAddress('')
-    }
-  }
-
-  const handleSelectStationPreset = (
-    campus: string,
-    stationName: string,
-    nextDate: string,
-  ) => {
-    setCampusOrVenue(campus)
-    setVenueAddress(stationName)
-    if (nextDate) setDeliveryDate(nextDate)
-  }
+  const isDelivery = fulfillmentType === 'address-delivery' || !station
 
   const handleApplyReferralCode = async () => {
     const trimmed = refInput.trim()
@@ -159,15 +156,24 @@ export function DeliveryStep({ initialValues, onSubmit }: DeliveryStepProps) {
     setErrorMessage(null)
 
     try {
+      if (
+        !isDelivery &&
+        !getUpcomingGraduations().some((option) => option.id === station?.id)
+      ) {
+        setErrorMessage(
+          'This ceremony has ended. Choose an upcoming ceremony or address delivery.',
+        )
+        return
+      }
       const validated = DeliveryDetailsSchema.parse({
-        fulfillmentType,
+        fulfillmentType: isDelivery ? 'address-delivery' : 'event-pickup',
         recipientName,
         graduandName: graduandName.trim() || undefined,
         recipientEmail,
         recipientPhone,
-        campusOrVenue,
-        venueAddress,
-        deliveryDate,
+        campusOrVenue: isDelivery ? campusOrVenue : station.campus,
+        venueAddress: isDelivery ? venueAddress : station.stationName,
+        deliveryDate: isDelivery ? deliveryDate : station.nextGraduationDate,
         ceremonyTimeSlot,
         specialInstructions,
       })
@@ -177,8 +183,6 @@ export function DeliveryStep({ initialValues, onSubmit }: DeliveryStepProps) {
       setErrorMessage(normalized.userMessage)
     }
   }
-
-  const isDelivery = fulfillmentType === 'address-delivery'
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
@@ -205,7 +209,8 @@ export function DeliveryStep({ initialValues, onSubmit }: DeliveryStepProps) {
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <button
           type="button"
-          onClick={() => handleFulfillmentChange('event-pickup')}
+          disabled={!station}
+          onClick={() => setFulfillmentType('event-pickup')}
           className={`flex items-start gap-3 p-4 rounded-2xl border text-left transition-all cursor-pointer ${
             !isDelivery
               ? 'border-rose-600 bg-rose-50/70 dark:border-rose-500 dark:bg-rose-950/50 ring-2 ring-rose-500/20'
@@ -225,14 +230,16 @@ export function DeliveryStep({ initialValues, onSubmit }: DeliveryStepProps) {
               </span>
             </div>
             <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
-              Connects you with an available vendor on graduation day.
+              {station
+                ? 'Connects you with an available vendor on graduation day.'
+                : 'No upcoming pickup ceremonies.'}
             </p>
           </div>
         </button>
 
         <button
           type="button"
-          onClick={() => handleFulfillmentChange('address-delivery')}
+          onClick={() => setFulfillmentType('address-delivery')}
           className={`flex items-start gap-3 p-4 rounded-2xl border text-left transition-all cursor-pointer ${
             isDelivery
               ? 'border-rose-600 bg-rose-50/70 dark:border-rose-500 dark:bg-rose-950/50 ring-2 ring-rose-500/20'
@@ -265,19 +272,13 @@ export function DeliveryStep({ initialValues, onSubmit }: DeliveryStepProps) {
             Select Graduation Ceremony:
           </span>
           <div className="flex flex-wrap gap-2">
-            {KENYAN_PICKUP_STATIONS.map((st) => {
-              const isSelected = campusOrVenue === st.campus
+            {stations.map((st) => {
+              const isSelected = station?.id === st.id
               return (
                 <button
                   key={st.id}
                   type="button"
-                  onClick={() =>
-                    handleSelectStationPreset(
-                      st.campus,
-                      st.stationName,
-                      st.nextGraduationDate,
-                    )
-                  }
+                  onClick={() => setSelectedCampus(st.campus)}
                   className={`px-3 py-1.5 rounded-xl text-xs font-medium border transition-colors cursor-pointer ${
                     isSelected
                       ? 'border-rose-600 bg-rose-50 text-rose-700 dark:border-rose-500 dark:bg-rose-950/60 dark:text-rose-300 font-bold'
@@ -397,12 +398,13 @@ export function DeliveryStep({ initialValues, onSubmit }: DeliveryStepProps) {
               id="campus-venue"
               type="text"
               required
-              value={campusOrVenue}
+              value={isDelivery ? campusOrVenue : station.campus}
+              readOnly={!isDelivery}
               onChange={(e) => setCampusOrVenue(e.target.value)}
               placeholder={
                 isDelivery
                   ? 'e.g. Kilimani, Westlands, Juja, Rongai'
-                  : 'e.g. TUK, KISE, KCA University'
+                  : 'Select an upcoming ceremony'
               }
               className="w-full pl-10 pr-3.5 py-2 text-sm rounded-xl border border-neutral-300 bg-white dark:border-neutral-700 dark:bg-neutral-900 text-neutral-900 dark:text-white placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-rose-500"
             />
@@ -424,7 +426,8 @@ export function DeliveryStep({ initialValues, onSubmit }: DeliveryStepProps) {
               id="venue-address"
               type="text"
               required
-              value={venueAddress}
+              value={isDelivery ? venueAddress : station.stationName}
+              readOnly={!isDelivery}
               onChange={(e) => setVenueAddress(e.target.value)}
               placeholder={
                 isDelivery
@@ -500,7 +503,8 @@ export function DeliveryStep({ initialValues, onSubmit }: DeliveryStepProps) {
               id="delivery-date"
               type="date"
               required
-              value={deliveryDate}
+              value={isDelivery ? deliveryDate : station.nextGraduationDate}
+              readOnly={!isDelivery}
               onChange={(e) => setDeliveryDate(e.target.value)}
               className="w-full pl-10 pr-3.5 py-2 text-sm rounded-xl border border-neutral-300 bg-white dark:border-neutral-700 dark:bg-neutral-900 text-neutral-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-rose-500 cursor-pointer"
             />

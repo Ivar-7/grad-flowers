@@ -16,6 +16,7 @@ export const FlowerSchema = z.object({
   whatsInIt: z.string().min(1, 'Contents summary is required'),
   description: z.string().min(1, 'Description is required'),
   price: z.number().positive('Price must be greater than 0'),
+  maxPrice: z.number().positive().optional(),
   category: FlowerCategorySchema,
   imageUrl: z
     .string()
@@ -24,6 +25,7 @@ export const FlowerSchema = z.object({
       'Must be a valid image URL or path',
     ),
   isFeatured: z.boolean().default(false),
+  imageAlt: z.string().min(1).optional(),
   inStock: z.boolean().default(true),
   ribbonColors: z.array(z.string()).default([]),
   schoolColorTags: z.array(z.string()).default([]),

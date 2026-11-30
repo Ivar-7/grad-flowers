@@ -1,3 +1,8 @@
+import { DesignManager } from '../components/DesignManager'
+import {
+  formatFlowerRange,
+  getFlowerImageAlt,
+} from '@/features/flowers/api/flower-catalog'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import {
@@ -879,7 +884,15 @@ export function StaffDashboardPage() {
                   </p>
                   <p className="text-neutral-600 dark:text-neutral-400">
                     {order.items
-                      .map((i) => `${i.quantity}× ${i.name} (${i.ribbonColor})`)
+                      .map((item) =>
+                        [
+                          `${item.quantity}× ${item.name}`,
+                          item.graduandTag,
+                          item.ribbonColor,
+                        ]
+                          .filter(Boolean)
+                          .join(' · '),
+                      )
                       .join(', ')}
                   </p>
                 </div>
@@ -984,6 +997,7 @@ export function StaffDashboardPage() {
       {/* TAB 4: BOUQUETS & STOCK MANAGER */}
       {activeTab === 'menu' && (
         <div className="space-y-6">
+          <DesignManager />
           <Card className="p-6 border-neutral-200 dark:border-neutral-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <h3 className="text-base font-extrabold text-neutral-900 dark:text-white">
@@ -1015,7 +1029,7 @@ export function StaffDashboardPage() {
                   <div className="relative aspect-4/3 w-full overflow-hidden rounded-xl bg-neutral-100 dark:bg-neutral-800 mb-3">
                     <img
                       src={flower.imageUrl}
-                      alt={flower.name}
+                      alt={getFlowerImageAlt(flower)}
                       className="h-full w-full object-cover"
                     />
                   </div>
@@ -1024,7 +1038,7 @@ export function StaffDashboardPage() {
                       {flower.name}
                     </h4>
                     <span className="text-sm font-extrabold text-rose-600 dark:text-rose-400">
-                      {formatKsh(flower.price)}
+                      {formatFlowerRange(flower)}
                     </span>
                   </div>
                   <p className="text-xs font-semibold text-neutral-600 dark:text-neutral-300 mt-0.5">

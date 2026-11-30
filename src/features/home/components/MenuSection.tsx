@@ -6,7 +6,7 @@ import type { AppError } from '@/shared/errors/app-error'
 import { ErrorState } from '@/shared/errors/ErrorState'
 import { EmptyState } from '@/shared/ui/EmptyState'
 
-const SKELETON_CARDS = ['a', 'b', 'c', 'd', 'e', 'f']
+const SKELETON_CARDS = ['a', 'b', 'c', 'd', 'e', 'f', 'g']
 
 export interface MenuSectionProps {
   flowers: Flower[]
@@ -36,8 +36,8 @@ export function MenuSection({
               Fresh bouquets for every graduate.
             </h2>
             <p className="mt-4 text-base leading-relaxed text-neutral-600 sm:text-lg dark:text-neutral-400">
-              From a sweet mini bouquet for a classmate to a grand dozen for the
-              one you raised — ready for event pickup or doorstep delivery.
+              From single fresh roses to premium bouquets, with pickup at your
+              Nairobi graduation or delivery to your door.
             </p>
           </div>
 

@@ -1,6 +1,7 @@
 import { Search, X, Palette } from 'lucide-react'
 import type { FlowerCategory, FlowerSortOption } from '../types/flower.types'
 import { cn } from '@/shared/utils/cn'
+import { SITE_CONFIG } from '@/shared/config/site.config'
 
 export interface FlowerFilterProps {
   selectedCategory: FlowerCategory
@@ -14,12 +15,12 @@ export interface FlowerFilterProps {
 }
 
 const CATEGORIES: { id: FlowerCategory; label: string }[] = [
-  { id: 'all', label: 'All 6 Products' },
-  { id: 'single', label: 'Single (KSh 50)' },
-  { id: 'mini', label: 'Mini (KSh 350)' },
-  { id: 'classic', label: 'Classic (KSh 600)' },
-  { id: 'candy', label: 'Candy Combos (KSh 500–750)' },
-  { id: 'premium', label: 'Premium (KSh 1,500)' },
+  { id: 'all', label: 'All Bouquets' },
+  { id: 'single', label: 'Singles' },
+  { id: 'mini', label: 'Mini' },
+  { id: 'classic', label: 'Classic' },
+  { id: 'candy', label: 'Candy Combos' },
+  { id: 'premium', label: 'Premium' },
 ]
 
 const SCHOOL_COLORS: { id: string; label: string; dotClass: string }[] = [
@@ -79,9 +80,7 @@ export function FlowerFilter({
             onChange={(e) => onSortChange(e.target.value as FlowerSortOption)}
             className="px-3.5 py-2 text-sm rounded-xl border border-neutral-300 bg-white dark:border-neutral-700 dark:bg-neutral-900 text-neutral-800 dark:text-neutral-200 focus:outline-none focus:ring-2 focus:ring-rose-500 transition-colors cursor-pointer"
           >
-            <option value="price-asc">
-              Price: Low to High (KSh 50 – 1,500)
-            </option>
+            <option value="price-asc">Price: Low to High</option>
             <option value="price-desc">Price: High to Low</option>
             <option value="featured">Most Popular First</option>
             <option value="name">Alphabetical</option>
@@ -107,39 +106,41 @@ export function FlowerFilter({
         ))}
       </div>
 
-      <div className="flex items-center gap-2 overflow-x-auto pb-1">
-        <span className="inline-flex items-center gap-1 text-xs font-semibold text-neutral-500 dark:text-neutral-400 shrink-0 mr-1">
-          <Palette className="h-3.5 w-3.5 text-rose-500" />
-          <span>School Ribbon Colour:</span>
-        </span>
-        {SCHOOL_COLORS.map((color) => {
-          const isSelected =
-            selectedColor.toLowerCase() === color.id.toLowerCase()
-          return (
-            <button
-              key={color.id}
-              type="button"
-              onClick={() => onColorChange(color.id)}
-              className={cn(
-                'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap border transition-colors cursor-pointer',
-                isSelected
-                  ? 'border-rose-600 bg-rose-50 text-rose-700 dark:border-rose-400 dark:bg-rose-950/60 dark:text-rose-300 font-semibold'
-                  : 'border-neutral-200 bg-white text-neutral-600 hover:border-neutral-300 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-400 dark:hover:border-neutral-700',
-              )}
-            >
-              {color.id !== 'all' && (
-                <span
-                  className={cn(
-                    'h-2.5 w-2.5 rounded-full border border-black/10',
-                    color.dotClass,
-                  )}
-                />
-              )}
-              <span>{color.label}</span>
-            </button>
-          )
-        })}
-      </div>
+      {SITE_CONFIG.ribbonSelectionEnabled && (
+        <div className="flex items-center gap-2 overflow-x-auto pb-1">
+          <span className="inline-flex items-center gap-1 text-xs font-semibold text-neutral-500 dark:text-neutral-400 shrink-0 mr-1">
+            <Palette className="h-3.5 w-3.5 text-rose-500" />
+            <span>School Ribbon Colour:</span>
+          </span>
+          {SCHOOL_COLORS.map((color) => {
+            const isSelected =
+              selectedColor.toLowerCase() === color.id.toLowerCase()
+            return (
+              <button
+                key={color.id}
+                type="button"
+                onClick={() => onColorChange(color.id)}
+                className={cn(
+                  'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap border transition-colors cursor-pointer',
+                  isSelected
+                    ? 'border-rose-600 bg-rose-50 text-rose-700 dark:border-rose-400 dark:bg-rose-950/60 dark:text-rose-300 font-semibold'
+                    : 'border-neutral-200 bg-white text-neutral-600 hover:border-neutral-300 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-400 dark:hover:border-neutral-700',
+                )}
+              >
+                {color.id !== 'all' && (
+                  <span
+                    className={cn(
+                      'h-2.5 w-2.5 rounded-full border border-black/10',
+                      color.dotClass,
+                    )}
+                  />
+                )}
+                <span>{color.label}</span>
+              </button>
+            )
+          })}
+        </div>
+      )}
     </div>
   )
 }

@@ -58,6 +58,7 @@ export const routes: RouteObject[] = [
           return { Component: module.OrdersPage }
         },
       },
+      /*
       {
         path: 'leads',
         lazy: async () => {
@@ -65,6 +66,7 @@ export const routes: RouteObject[] = [
           return { Component: module.LeadsPage }
         },
       },
+      */
       {
         path: 'staff',
         lazy: async () => {

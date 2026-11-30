@@ -5,6 +5,7 @@ import { getFirestore, FieldValue, Timestamp } from 'firebase-admin/firestore'
 import { queryPayheroPaymentStatus } from '../payhero/confirmPayheroPayment.js'
 import {
   computeAuthoritativeOrderTotal,
+  type AuthoritativeOrderTotals,
   REFERRAL_COMMISSION_PER_ORDER_KSH,
   SAME_DAY_DELIVERY_FEE_KSH,
 } from './pricing.js'
@@ -56,7 +57,7 @@ async function queryProviderStatus(
  * Post-payment smart fulfillment routing:
  * 1. If the buyer ordered for graduation pickup, connect them with an
  *    available vendor who has stock.
- * 2. Otherwise (address delivery or no graduation vendor available), check
+ * 2. For address delivery, check
  *    catalog stock: if in stock -> same-day delivery (small Bolt-based fee);
  *    if out of stock -> 2–4 day delivery while we source and prepare.
  */
@@ -114,11 +115,18 @@ async function resolveFulfillmentRoute(
         assignedVendorStation:
           typeof matchedVendor.station === 'string'
             ? matchedVendor.station
-            : undefined,
+            : '',
         estimatedDeliveryFeeKsh: 0,
         estimatedTimeline:
           'Connected with an available vendor for graduation pickup.',
       }
+    }
+
+    return {
+      route: 'vendor-connected',
+      estimatedDeliveryFeeKsh: 0,
+      estimatedTimeline:
+        'The team will confirm your free graduation pickup with you.',
     }
   }
 
@@ -184,10 +192,12 @@ export const onPaymentConfirmed = onDocumentUpdated(
     const orderData = orderSnap.data() as Record<string, unknown>
     const paidAmount = typeof after.amount === 'number' ? after.amount : 0
 
-    // Server-side amount verification
-    let authoritative
+    // Keep the verified amount from the STK request if staff edit a design before payment completes.
+    let authoritative: AuthoritativeOrderTotals
     try {
-      authoritative = await computeAuthoritativeOrderTotal(db, orderData)
+      authoritative =
+        after.authoritative ??
+        (await computeAuthoritativeOrderTotal(db, orderData))
     } catch (err) {
       logger.error(
         'onPaymentConfirmed: failed to compute authoritative total',

@@ -1,3 +1,7 @@
+import {
+  formatFlowerRange,
+  getFlowerImageAlt,
+} from '@/features/flowers/api/flower-catalog'
 import { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import {
@@ -124,7 +128,7 @@ export function OrderSuccessPage() {
     {
       step: 3,
       label: 'Bouquet Prepared',
-      time: 'Fresh roses & ribbon arranged',
+      time: 'Fresh flowers arranged',
       done: isStepDone(order.status, 'florist-arranging'),
     },
     {
@@ -197,7 +201,9 @@ export function OrderSuccessPage() {
           <div className="space-y-1 text-xs sm:text-sm">
             <h3 className="font-extrabold text-neutral-900 dark:text-white">
               {order.fulfillment?.route === 'vendor-connected'
-                ? `Connected with Graduation Vendor: ${order.fulfillment.assignedVendorName ?? 'Available Vendor'}`
+                ? order.fulfillment.assignedVendorName
+                  ? `Graduation pickup with ${order.fulfillment.assignedVendorName}`
+                  : 'Graduation pickup to be confirmed'
                 : order.fulfillment?.route === 'scheduled-2-4-days'
                   ? 'Fresh Sourcing Scheduled (2–4 Days Delivery)'
                   : order.fulfillment?.route === 'same-day-delivery'
@@ -359,8 +365,9 @@ export function OrderSuccessPage() {
                     {item.quantity}× {item.name}
                   </p>
                   <p className="text-xs text-neutral-500">
-                    {item.whatsInIt ?? item.tierLabel} • {item.ribbonColor}{' '}
-                    Ribbon
+                    {item.whatsInIt ?? item.tierLabel}
+                    {item.graduandTag && ` · ${item.graduandTag}`}
+                    {item.ribbonColor && ` · ${item.ribbonColor} ribbon`}
                   </p>
                 </div>
                 <span className="text-xs font-bold text-neutral-900 dark:text-white">
@@ -416,7 +423,7 @@ export function OrderSuccessPage() {
               <div className="flex items-center gap-2.5 min-w-0">
                 <img
                   src={prod.imageUrl}
-                  alt={prod.name}
+                  alt={getFlowerImageAlt(prod)}
                   className="h-12 w-12 rounded-lg object-cover shrink-0"
                 />
                 <div className="min-w-0">
@@ -424,7 +431,7 @@ export function OrderSuccessPage() {
                     {prod.name}
                   </p>
                   <p className="text-xs text-rose-600 dark:text-rose-400 font-semibold">
-                    {formatKsh(prod.price)}
+                    {formatFlowerRange(prod)}
                   </p>
                 </div>
               </div>

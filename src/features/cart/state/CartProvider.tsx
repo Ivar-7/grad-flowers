@@ -55,10 +55,7 @@ export function CartProvider({ children }: CartProviderProps) {
     setIsDrawerOpen(false)
     setQuickOrder({
       isOpen: true,
-      flowerId: options?.flowerId,
-      venue: options?.venue,
-      date: options?.date,
-      schoolColor: options?.schoolColor,
+      ...options,
     })
   }, [])
 
@@ -75,7 +72,7 @@ export function CartProvider({ children }: CartProviderProps) {
       const singleItemPrice = newItem.unitPrice + addOnsTotal
       const totalPrice = singleItemPrice * newItem.quantity
 
-      const id = `${newItem.flowerId}-${newItem.ribbonColor}-${Date.now()}`
+      const id = crypto.randomUUID()
 
       const fullItem: CartItem = {
         ...newItem,
@@ -87,6 +84,9 @@ export function CartProvider({ children }: CartProviderProps) {
         const existingIndex = prev.findIndex(
           (p) =>
             p.flowerId === newItem.flowerId &&
+            p.designId === newItem.designId &&
+            p.unitPrice === newItem.unitPrice &&
+            p.graduandTag === newItem.graduandTag &&
             p.ribbonColor === newItem.ribbonColor &&
             (p.ribbonCustomText ?? '') === (newItem.ribbonCustomText ?? '') &&
             (p.cardMessage ?? '') === (newItem.cardMessage ?? '') &&
@@ -101,7 +101,7 @@ export function CartProvider({ children }: CartProviderProps) {
           const updated = [...prev]
           const existing = updated[existingIndex]
           if (existing) {
-            const nextQty = existing.quantity + newItem.quantity
+            const nextQty = Math.min(100, existing.quantity + newItem.quantity)
             const nextTotalPrice = singleItemPrice * nextQty
             updated[existingIndex] = {
               ...existing,
@@ -130,6 +130,7 @@ export function CartProvider({ children }: CartProviderProps) {
       return
     }
 
+    const nextQuantity = Math.min(100, quantity)
     setItems((prev) =>
       prev.map((item) => {
         if (item.id === id) {
@@ -137,8 +138,8 @@ export function CartProvider({ children }: CartProviderProps) {
           const singlePrice = item.unitPrice + addOnsTotal
           return {
             ...item,
-            quantity,
-            totalPrice: singlePrice * quantity,
+            quantity: nextQuantity,
+            totalPrice: singlePrice * nextQuantity,
           }
         }
         return item

@@ -1,9 +1,13 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { motion } from 'motion/react'
-import { QrCode, Plus, Check, Candy, Zap } from 'lucide-react'
+import { QrCode, Candy, Zap } from 'lucide-react'
 import type { Flower } from '../types/flower.types'
-import { SEEDED_FLOWERS } from '../api/flowers.api'
+import {
+  formatFlowerRange,
+  getFlowerImageAlt,
+  SEEDED_FLOWERS,
+} from '../api/flower-catalog'
 import { useCart } from '@/features/cart/state/useCart'
 import { Badge } from '@/shared/ui/Badge'
 import { Card } from '@/shared/ui/Card'
@@ -14,8 +18,7 @@ export interface FlowerCardProps {
 }
 
 export function FlowerCard({ flower }: FlowerCardProps) {
-  const { addItem, openQuickOrder } = useCart()
-  const [justAdded, setJustAdded] = useState(false)
+  const { openQuickOrder } = useCart()
   const [candyUpgradeOn, setCandyUpgradeOn] = useState(false)
 
   // If this flower has a candy upgrade target (e.g. Mini -> Mini Candy, Classic -> Classic Candy)
@@ -24,27 +27,6 @@ export function FlowerCard({ flower }: FlowerCardProps) {
     : null
 
   const activeFlower = candyUpgradeOn && upgradeTarget ? upgradeTarget : flower
-
-  const handleQuickAdd = (e: React.MouseEvent) => {
-    e.preventDefault()
-    e.stopPropagation()
-    addItem({
-      flowerId: activeFlower.id,
-      name: activeFlower.name,
-      whatsInIt: activeFlower.whatsInIt,
-      imageUrl: activeFlower.imageUrl,
-      category: activeFlower.category,
-      basePrice: activeFlower.price,
-      tier: 'standard',
-      tierLabel: activeFlower.whatsInIt,
-      unitPrice: activeFlower.price,
-      quantity: 1,
-      ribbonColor: activeFlower.ribbonColors[0] || 'Crimson Red',
-      addOns: [],
-    })
-    setJustAdded(true)
-    setTimeout(() => setJustAdded(false), 1800)
-  }
 
   const handleBuyIn60s = (e: React.MouseEvent) => {
     e.preventDefault()
@@ -63,7 +45,7 @@ export function FlowerCard({ flower }: FlowerCardProps) {
       >
         <img
           src={activeFlower.imageUrl}
-          alt={activeFlower.name}
+          alt={getFlowerImageAlt(activeFlower)}
           loading="lazy"
           decoding="async"
           className="h-full w-full object-cover object-center transition-transform duration-300 group-hover:scale-105"
@@ -90,12 +72,6 @@ export function FlowerCard({ flower }: FlowerCardProps) {
             </Badge>
           )}
         </div>
-
-        <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between text-xs text-white font-semibold">
-          <span className="rounded-lg bg-black/65 backdrop-blur-md px-2.5 py-1">
-            {activeFlower.whatsInIt}
-          </span>
-        </div>
       </Link>
 
       <div className="flex flex-col flex-1 p-5">
@@ -105,14 +81,14 @@ export function FlowerCard({ flower }: FlowerCardProps) {
               {activeFlower.name}
             </h3>
           </Link>
-          <span className="text-lg font-extrabold text-rose-600 dark:text-rose-400 whitespace-nowrap">
-            {formatKsh(activeFlower.price)}
+          <span className="shrink-0 text-sm font-extrabold text-rose-600 dark:text-rose-400">
+            {formatFlowerRange(activeFlower)}
           </span>
         </div>
 
         <div className="mt-1.5 flex-1">
           <p className="text-sm text-neutral-600 dark:text-neutral-400 line-clamp-3">
-            {activeFlower.description}
+            {activeFlower.whatsInIt}
           </p>
         </div>
 
@@ -121,6 +97,7 @@ export function FlowerCard({ flower }: FlowerCardProps) {
           <div className="mt-3 pt-3 border-t border-dashed border-neutral-200 dark:border-neutral-800">
             <button
               type="button"
+              aria-pressed={candyUpgradeOn}
               onClick={() => setCandyUpgradeOn((prev) => !prev)}
               className={`w-full flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left text-xs transition-all cursor-pointer ${
                 candyUpgradeOn
@@ -132,8 +109,8 @@ export function FlowerCard({ flower }: FlowerCardProps) {
                 <Candy className="h-3.5 w-3.5 text-amber-500 shrink-0" />
                 <span>
                   {candyUpgradeOn
-                    ? `Upgraded to ${upgradeTarget.name} (${formatKsh(upgradeTarget.price)})`
-                    : `Add Candy Upgrade (+${formatKsh(flower.candyUpgradePriceDiff ?? 150)})`}
+                    ? `Upgraded to ${upgradeTarget.name} (${formatFlowerRange(upgradeTarget)})`
+                    : `Add ${upgradeTarget.name} (+${formatKsh(flower.candyUpgradePriceDiff ?? 0)})`}
                 </span>
               </span>
               <span
@@ -160,36 +137,12 @@ export function FlowerCard({ flower }: FlowerCardProps) {
             <span>Buy in 60s</span>
           </motion.button>
 
-          <motion.button
-            type="button"
-            whileTap={{ scale: 0.96 }}
-            onClick={handleQuickAdd}
-            aria-label={`Add ${activeFlower.name} to basket`}
-            className={`inline-flex items-center justify-center gap-1 px-3 py-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
-              justAdded
-                ? 'border-emerald-600 bg-emerald-600 text-white'
-                : 'border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-neutral-700 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800'
-            }`}
-          >
-            {justAdded ? (
-              <>
-                <Check className="h-3.5 w-3.5" />
-                <span>Added</span>
-              </>
-            ) : (
-              <>
-                <Plus className="h-3.5 w-3.5" />
-                <span>Basket</span>
-              </>
-            )}
-          </motion.button>
-
           <Link
             to={`/flowers/${activeFlower.id}`}
             className="inline-flex items-center px-2 py-2 rounded-xl text-xs font-semibold text-neutral-600 underline decoration-neutral-300 underline-offset-4 hover:text-neutral-900 dark:text-neutral-400 dark:decoration-neutral-700 dark:hover:text-white transition-colors"
-            aria-label={`${activeFlower.name} details: ribbon and QR message`}
+            aria-label={`Choose a ${activeFlower.name} design`}
           >
-            Details
+            Choose a design
           </Link>
         </div>
       </div>

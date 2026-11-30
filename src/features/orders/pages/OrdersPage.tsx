@@ -199,12 +199,13 @@ export function OrdersPage() {
                     <div className="flex items-center gap-2.5">
                       <img
                         src={item.imageUrl}
-                        alt={item.name}
+                        alt={item.imageAlt ?? item.name}
                         className="h-8 w-8 rounded-lg object-cover"
                       />
                       <span>
-                        <strong>{item.quantity}×</strong> {item.name} (
-                        {item.ribbonColor} ribbon)
+                        <strong>{item.quantity}×</strong> {item.name}
+                        {item.graduandTag && ` · ${item.graduandTag}`}
+                        {item.ribbonColor && ` · ${item.ribbonColor} ribbon`}
                       </span>
                     </div>
                     <span className="font-semibold text-neutral-900 dark:text-white">
