@@ -19,6 +19,42 @@ const db = getFirestore()
 
 const SAFE_ORDER_ID_REGEX = /^[A-Za-z0-9_-]{4,64}$/
 
+interface PayheroErrorBody {
+  error_code?: unknown
+  error_message?: unknown
+  message?: unknown
+}
+
+interface PayheroFailure {
+  status: number | null
+  code: string | null
+  message: string
+}
+
+function nonEmptyString(value: unknown): string | null {
+  return typeof value === 'string' && value ? value : null
+}
+
+/** Extracts PayHero's own explanation from a failed API call. */
+function describePayheroError(err: unknown): PayheroFailure {
+  if (axios.isAxiosError<PayheroErrorBody>(err)) {
+    const body = err.response?.data
+    return {
+      status: err.response?.status ?? null,
+      code: nonEmptyString(body?.error_code),
+      message:
+        nonEmptyString(body?.error_message) ??
+        nonEmptyString(body?.message) ??
+        err.message,
+    }
+  }
+  return {
+    status: null,
+    code: null,
+    message: err instanceof Error ? err.message : 'PayHero error',
+  }
+}
+
 /**
  * Initiates an M-Pesa STK push via PayHero for a specific order.
  * Authoritatively computes the order total on the server from the catalog
@@ -215,22 +251,34 @@ export const startPayheroPayment = onCall(async (request) => {
 
     return { paymentId }
   } catch (err: unknown) {
-    const e = err as {
-      response?: { data?: { message?: string } }
-      message?: string
-    }
-    const errMsg = e?.response?.data?.message ?? e?.message ?? 'PayHero error'
+    const failure = describePayheroError(err)
 
     await paymentRef.update({
       status: 'failed',
       errorMessage: 'M-Pesa did not send a payment prompt. Please try again.',
     })
 
+    // PayHero explains rejections in the response body (error_code /
+    // error_message). Log it so a failed STK push is diagnosable from the
+    // function logs; the user only ever sees the generic message below.
     logger.error('startPayheroPayment: STK push failed', {
       paymentId,
       uid,
-      errMsg,
+      orderId: rawOrderId,
+      amount: expectedAmount,
+      channelId,
+      httpStatus: failure.status,
+      providerCode: failure.code,
+      providerMessage: failure.message,
     })
+
+    if (failure.code === 'invalid_kenyan_phone') {
+      throw new HttpsError(
+        'invalid-argument',
+        'Invalid phone number. Use format 07xxxxxxxx or 01xxxxxxxx.',
+      )
+    }
+
     throw new HttpsError('internal', 'Failed to initiate payment.', {
       userMessage: 'M-Pesa did not send a payment prompt. Please try again.',
     })
