@@ -1,14 +1,43 @@
-import { PRODUCT_RANGES } from '../../../../firebase_functions/src/app/catalog'
+import {
+  isProductId,
+  PRODUCT_RANGES,
+  type ProductRanges,
+} from '../../../../functions/src/app/catalog'
 import { formatKsh } from '@/shared/utils/currency'
+import type { ProductOverrides } from '../types/flower.schema'
 import type { Flower } from '../types/flower.types'
 
 export {
+  CUSTOM_PRODUCT_ID,
   isInProductRange,
   isProductId,
   PRODUCT_RANGES,
-} from '../../../../firebase_functions/src/app/catalog'
+  type ProductRanges,
+} from '../../../../functions/src/app/catalog'
 
-export const SEEDED_FLOWERS: Flower[] = [
+export const RIBBON_COLORS = [
+  'Royal Blue',
+  'Gold',
+  'Crimson Red',
+  'Emerald Green',
+  'Purple',
+  'White',
+] as const
+
+/** Fields every official bouquet shares unless it overrides them. */
+const COMMON_FIELDS: Pick<
+  Flower,
+  'isFeatured' | 'inStock' | 'ribbonColors'
+> = {
+  isFeatured: true,
+  inStock: true,
+  ribbonColors: [...RIBBON_COLORS],
+}
+
+type SeedFlower = Omit<Flower, keyof typeof COMMON_FIELDS> &
+  Partial<typeof COMMON_FIELDS>
+
+const SEEDS: SeedFlower[] = [
   {
     id: 'single',
     name: 'Singles',
@@ -20,19 +49,8 @@ export const SEEDED_FLOWERS: Flower[] = [
     imageUrl: '/images/bouquets/pink-spray-roses.jpg',
     imageAlt: 'Pink spray roses for a Nairobi graduation',
     isFeatured: false,
-    inStock: true,
-    ribbonColors: [
-      'Crimson Red',
-      'Royal Blue',
-      'Gold',
-      'Emerald Green',
-      'White',
-    ],
-    schoolColorTags: ['Red', 'Blue', 'Gold', 'Green', 'White'],
-    flowerCount: 1,
     includesQrCard: false,
     hasCandy: false,
-    meaning: 'Hongera! Celebrating your graduation milestone.',
   },
   {
     id: 'mini',
@@ -45,22 +63,10 @@ export const SEEDED_FLOWERS: Flower[] = [
     category: 'mini',
     imageUrl: '/images/bouquets/pink-red-roses.jpg',
     imageAlt: 'Pink and red graduation roses, Nairobi',
-    isFeatured: true,
-    inStock: true,
-    ribbonColors: [
-      'Crimson Red',
-      'Royal Blue',
-      'Gold',
-      'Emerald Green',
-      'White',
-    ],
-    schoolColorTags: ['Red', 'Blue', 'Gold', 'Green', 'White'],
-    flowerCount: 10,
     includesQrCard: false,
     hasCandy: false,
     candyUpgradeTargetId: 'mini-candy',
     candyUpgradePriceDiff: PRODUCT_RANGES['mini-candy'].surcharge,
-    meaning: 'Hongera! Celebrating your graduation milestone.',
   },
   {
     id: 'mini-candy',
@@ -74,21 +80,9 @@ export const SEEDED_FLOWERS: Flower[] = [
     category: 'candy',
     imageUrl: '/images/bouquets/black-red-roses.jpg',
     imageAlt: 'Red roses in black wrap for graduation, Nairobi',
-    isFeatured: true,
-    inStock: true,
-    ribbonColors: [
-      'Crimson Red',
-      'Royal Blue',
-      'Gold',
-      'Emerald Green',
-      'White',
-    ],
-    schoolColorTags: ['Red', 'Blue', 'Gold', 'Green', 'White'],
-    flowerCount: 10,
     includesQrCard: false,
     hasCandy: true,
     candyBaseId: 'mini',
-    meaning: 'Hongera! Celebrating your graduation milestone.',
   },
   {
     id: 'classic',
@@ -102,22 +96,10 @@ export const SEEDED_FLOWERS: Flower[] = [
     category: 'classic',
     imageUrl: '/images/bouquets/blush-luxury.jpg',
     imageAlt: 'Pink and cream graduation bouquet in blush wrap, Nairobi',
-    isFeatured: true,
-    inStock: true,
-    ribbonColors: [
-      'Crimson Red',
-      'Royal Blue',
-      'Gold',
-      'Emerald Green',
-      'White',
-    ],
-    schoolColorTags: ['Red', 'Blue', 'Gold', 'Green', 'White'],
-    flowerCount: 15,
     includesQrCard: true,
     hasCandy: false,
     candyUpgradeTargetId: 'classic-candy',
     candyUpgradePriceDiff: PRODUCT_RANGES['classic-candy'].surcharge,
-    meaning: 'Hongera! Celebrating your graduation milestone.',
   },
   {
     id: 'classic-candy',
@@ -131,21 +113,9 @@ export const SEEDED_FLOWERS: Flower[] = [
     category: 'candy',
     imageUrl: '/images/bouquets/hatbox.jpg',
     imageAlt: 'Graduation flower arrangement in a hatbox, Nairobi',
-    isFeatured: true,
-    inStock: true,
-    ribbonColors: [
-      'Crimson Red',
-      'Royal Blue',
-      'Gold',
-      'Emerald Green',
-      'White',
-    ],
-    schoolColorTags: ['Red', 'Blue', 'Gold', 'Green', 'White'],
-    flowerCount: 15,
     includesQrCard: true,
     hasCandy: true,
     candyBaseId: 'classic',
-    meaning: 'Hongera! Celebrating your graduation milestone.',
   },
   {
     id: 'premium',
@@ -159,22 +129,10 @@ export const SEEDED_FLOWERS: Flower[] = [
     category: 'premium',
     imageUrl: '/images/bouquets/grand-pink-roses.jpg',
     imageAlt: 'Grand pink rose bouquet for graduation, Nairobi',
-    isFeatured: true,
-    inStock: true,
-    ribbonColors: [
-      'Crimson Red',
-      'Royal Blue',
-      'Gold',
-      'Emerald Green',
-      'White',
-    ],
-    schoolColorTags: ['Red', 'Blue', 'Gold', 'Green', 'White'],
-    flowerCount: 40,
     includesQrCard: true,
     hasCandy: false,
     candyUpgradeTargetId: 'premium-candy',
     candyUpgradePriceDiff: PRODUCT_RANGES['premium-candy'].surcharge,
-    meaning: 'Hongera! Celebrating your graduation milestone.',
   },
   {
     id: 'premium-candy',
@@ -187,23 +145,57 @@ export const SEEDED_FLOWERS: Flower[] = [
     category: 'candy',
     imageUrl: '/images/bouquets/grand-pink-roses.jpg',
     imageAlt: 'Full pink graduation bouquet with green foliage, Nairobi',
-    isFeatured: true,
-    inStock: true,
-    ribbonColors: [
-      'Crimson Red',
-      'Royal Blue',
-      'Gold',
-      'Emerald Green',
-      'White',
-    ],
-    schoolColorTags: ['Red', 'Blue', 'Gold', 'Green', 'White'],
-    flowerCount: 40,
     includesQrCard: true,
     hasCandy: true,
     candyBaseId: 'premium',
-    meaning: 'Hongera! Celebrating your graduation milestone.',
   },
 ]
+
+export const SEEDED_FLOWERS: Flower[] = SEEDS.map((seed) => ({
+  ...COMMON_FIELDS,
+  ...seed,
+}))
+
+/**
+ * The official bouquets: structure from code, copy and photos from the admin's
+ * overrides, and prices from the live price bands.
+ */
+export function buildProducts(
+  overrides: ReadonlyMap<string, ProductOverrides>,
+  ranges: ProductRanges,
+  ribbonNames: readonly string[],
+): Flower[] {
+  return SEEDED_FLOWERS.map((seed) => {
+    const merged: Flower = {
+      ...seed,
+      ribbonColors: ribbonNames.length > 0 ? [...ribbonNames] : seed.ribbonColors,
+      ...overrides.get(seed.id),
+    }
+    if (!isProductId(seed.id)) return merged
+    const upgradeTarget = seed.candyUpgradeTargetId
+    return {
+      ...merged,
+      price: ranges[seed.id].min,
+      maxPrice: ranges[seed.id].max,
+      candyUpgradePriceDiff:
+        upgradeTarget && isProductId(upgradeTarget)
+          ? ranges[upgradeTarget].surcharge
+          : undefined,
+    }
+  })
+}
+
+/** Bouquets suggested as an add-on for a friend or classmate. */
+const SMALLER_BOUQUET_IDS = ['single', 'mini', 'mini-candy']
+
+export function getSmallerBouquets(
+  flowers: Flower[],
+  excludedIds: readonly string[] = [],
+): Flower[] {
+  return flowers.filter(
+    ({ id }) => SMALLER_BOUQUET_IDS.includes(id) && !excludedIds.includes(id),
+  )
+}
 
 export function formatFlowerRange(flower: Flower): string {
   return `${formatKsh(flower.price)} – ${formatKsh(flower.maxPrice ?? flower.price).slice(4)}`

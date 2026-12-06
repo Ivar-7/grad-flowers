@@ -1,17 +1,21 @@
 import { doc, getDoc } from 'firebase/firestore'
 import { db } from '@/shared/firebase/firebase'
 
-export interface ReferralValidationResult {
+interface ReferralValidationResult {
   valid: boolean
   code: string | null
 }
 
-export function normalizeReferralCode(raw: string): string {
-  return raw
+/** Lower-cases and strips a typed or linked code; null when it is too short to be real. */
+export function normalizeReferralCode(
+  raw: string | null | undefined,
+): string | null {
+  const code = (raw ?? '')
     .trim()
     .toLowerCase()
     .replace(/[^a-z0-9_-]/g, '')
     .slice(0, 32)
+  return code.length >= 2 ? code : null
 }
 
 /**
@@ -22,7 +26,7 @@ export async function validateReferralCode(
   rawCode: string,
 ): Promise<ReferralValidationResult> {
   const code = normalizeReferralCode(rawCode)
-  if (code.length < 2) {
+  if (!code) {
     return { valid: false, code: null }
   }
 

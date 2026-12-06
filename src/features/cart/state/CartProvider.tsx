@@ -1,22 +1,42 @@
-﻿import {
+import {
   useState,
   useEffect,
   useCallback,
   useMemo,
   type ReactNode,
 } from 'react'
-import type {
-  CartItem,
-  CartSummary,
-  QuickOrderOptions,
+import {
+  MAX_ITEM_QUANTITY,
+  type CartItem,
+  type CartSummary,
+  type QuickOrderOptions,
 } from '../types/cart.types'
 import { CartItemListSchema } from '../types/cart.schema'
 import { CartContext, type CartContextValue } from './cart.context'
+import type { NewCartItem } from './designCartItem'
 
 const CART_STORAGE_KEY = 'grad_flowers_cart_v2'
 
-export interface CartProviderProps {
+interface CartProviderProps {
   children: ReactNode
+}
+
+/** Two items are the same line when everything the buyer chose matches. */
+function isSameLine(item: CartItem, candidate: NewCartItem): boolean {
+  return (
+    item.flowerId === candidate.flowerId &&
+    item.designId === candidate.designId &&
+    JSON.stringify(item.custom) === JSON.stringify(candidate.custom) &&
+    item.unitPrice === candidate.unitPrice &&
+    item.graduandTag === candidate.graduandTag &&
+    item.ribbonColor === candidate.ribbonColor &&
+    (item.cardMessage ?? '') === (candidate.cardMessage ?? '') &&
+    (item.qrMessageId ?? '') === (candidate.qrMessageId ?? '')
+  )
+}
+
+function withQuantity(item: CartItem, quantity: number): CartItem {
+  return { ...item, quantity, totalPrice: item.unitPrice * quantity }
 }
 
 export function CartProvider({ children }: CartProviderProps) {
@@ -63,89 +83,51 @@ export function CartProvider({ children }: CartProviderProps) {
     setQuickOrder((prev) => ({ ...prev, isOpen: false }))
   }, [])
 
-  const addItem = useCallback(
-    (newItem: Omit<CartItem, 'id' | 'totalPrice'>) => {
-      const addOnsTotal = newItem.addOns.reduce(
-        (sum, addOn) => sum + addOn.price,
-        0,
-      )
-      const singleItemPrice = newItem.unitPrice + addOnsTotal
-      const totalPrice = singleItemPrice * newItem.quantity
-
-      const id = crypto.randomUUID()
-
-      const fullItem: CartItem = {
-        ...newItem,
-        id,
-        totalPrice,
+  const addItem = useCallback((newItem: NewCartItem) => {
+    setItems((prev) => {
+      const existing = prev.find((item) => isSameLine(item, newItem))
+      if (!existing) {
+        return [
+          ...prev,
+          {
+            ...newItem,
+            id: crypto.randomUUID(),
+            totalPrice: newItem.unitPrice * newItem.quantity,
+          },
+        ]
       }
+      const quantity = Math.min(
+        MAX_ITEM_QUANTITY,
+        existing.quantity + newItem.quantity,
+      )
+      return prev.map((item) =>
+        item === existing ? withQuantity(item, quantity) : item,
+      )
+    })
 
-      setItems((prev) => {
-        const existingIndex = prev.findIndex(
-          (p) =>
-            p.flowerId === newItem.flowerId &&
-            p.designId === newItem.designId &&
-            p.unitPrice === newItem.unitPrice &&
-            p.graduandTag === newItem.graduandTag &&
-            p.ribbonColor === newItem.ribbonColor &&
-            (p.ribbonCustomText ?? '') === (newItem.ribbonCustomText ?? '') &&
-            (p.cardMessage ?? '') === (newItem.cardMessage ?? '') &&
-            (p.qrMessageId ?? '') === (newItem.qrMessageId ?? '') &&
-            p.addOns.length === newItem.addOns.length &&
-            p.addOns.every(
-              (addOn, index) => addOn.id === newItem.addOns[index]?.id,
-            ),
-        )
-
-        if (existingIndex > -1) {
-          const updated = [...prev]
-          const existing = updated[existingIndex]
-          if (existing) {
-            const nextQty = Math.min(100, existing.quantity + newItem.quantity)
-            const nextTotalPrice = singleItemPrice * nextQty
-            updated[existingIndex] = {
-              ...existing,
-              quantity: nextQty,
-              totalPrice: nextTotalPrice,
-            }
-          }
-          return updated
-        }
-
-        return [...prev, fullItem]
-      })
-
-      setIsDrawerOpen(true)
-    },
-    [],
-  )
+    setIsDrawerOpen(true)
+  }, [])
 
   const removeItem = useCallback((id: string) => {
     setItems((prev) => prev.filter((item) => item.id !== id))
   }, [])
 
-  const updateQuantity = useCallback((id: string, quantity: number) => {
-    if (quantity <= 0) {
-      setItems((prev) => prev.filter((item) => item.id !== id))
-      return
-    }
+  const updateQuantity = useCallback(
+    (id: string, quantity: number) => {
+      if (quantity <= 0) {
+        removeItem(id)
+        return
+      }
 
-    const nextQuantity = Math.min(100, quantity)
-    setItems((prev) =>
-      prev.map((item) => {
-        if (item.id === id) {
-          const addOnsTotal = item.addOns.reduce((s, a) => s + a.price, 0)
-          const singlePrice = item.unitPrice + addOnsTotal
-          return {
-            ...item,
-            quantity: nextQuantity,
-            totalPrice: singlePrice * nextQuantity,
-          }
-        }
-        return item
-      }),
-    )
-  }, [])
+      const nextQuantity = Math.min(MAX_ITEM_QUANTITY, quantity)
+      setItems((prev) =>
+        prev.map((item) =>
+          item.id === id ? withQuantity(item, nextQuantity) : item,
+        ),
+      )
+    },
+    [removeItem],
+  )
 
   const clearCart = useCallback(() => {
     setItems([])

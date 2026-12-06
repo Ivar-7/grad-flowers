@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Copy, Check, ExternalLink, QrCode } from 'lucide-react'
 
-export interface QrCodeDisplayProps {
+interface QrCodeDisplayProps {
   url: string
   label?: string
   subtitle?: string

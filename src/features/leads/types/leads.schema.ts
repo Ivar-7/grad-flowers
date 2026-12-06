@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { normalizeKenyanPhone } from '@/features/checkout/types/checkout.schema'
+import { normalizeKenyanPhone } from '@/shared/config/business-rules'
 
 export const LeadTypeSchema = z.enum([
   'weekly-supply',

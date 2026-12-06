@@ -1,6 +1,6 @@
 import { AppError } from './app-error'
 
-export interface DiagnosticContext {
+interface DiagnosticContext {
   feature?: string
   action?: string
   metadata?: Record<string, unknown>

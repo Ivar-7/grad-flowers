@@ -21,9 +21,3 @@ export interface UserProfileDoc {
 }
 
 export type AuthMode = 'signin' | 'signup' | 'forgot-password'
-
-export interface AuthState {
-  user: AuthUser | null
-  isLoading: boolean
-  isAuthenticated: boolean
-}

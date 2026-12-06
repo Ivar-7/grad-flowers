@@ -3,3 +3,6 @@ dist
 .system_generated
 package-lock.json
 
+functions/admin/service-account.json
+*adminsdk*.json
+functions/lib

@@ -1,6 +1,6 @@
 import { Loader2 } from 'lucide-react'
 
-export interface LoadingStateProps {
+interface LoadingStateProps {
   message?: string
   className?: string
   fullPage?: boolean

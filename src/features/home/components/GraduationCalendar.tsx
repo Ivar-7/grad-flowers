@@ -1,14 +1,17 @@
 import { GraduationCountdown } from './GraduationTicket'
 import { useCart } from '@/features/cart/state/useCart'
+import { useSiteContent } from '@/features/content/state/useSiteContent'
 import { Button } from '@/shared/ui/Button'
 import type { UpcomingGraduation } from '../state/useUpcomingGraduations'
+import { SectionHeading } from '@/shared/ui/SectionHeading'
 
-export interface GraduationCalendarProps {
+interface GraduationCalendarProps {
   graduations: UpcomingGraduation[]
 }
 
 export function GraduationCalendar({ graduations }: GraduationCalendarProps) {
   const { openQuickOrder } = useCart()
+  const copy = useSiteContent('calendar')
 
   return (
     <section
@@ -16,27 +19,20 @@ export function GraduationCalendar({ graduations }: GraduationCalendarProps) {
       className="scroll-mt-20 bg-white py-16 sm:py-24 dark:bg-neutral-950"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="max-w-2xl">
-          <p className="text-sm font-semibold tracking-widest text-rose-700 uppercase dark:text-rose-400">
-            Graduation calendar
-          </p>
-          <h2 className="mt-3 font-display text-4xl leading-tight font-semibold tracking-tight text-balance text-neutral-900 sm:text-5xl dark:text-white">
-            Find your ceremony.
-          </h2>
-          <p className="mt-4 text-base leading-relaxed text-neutral-600 sm:text-lg dark:text-neutral-400">
-            Pre-order for your graduation ceremony or request delivery to your
-            address. Exact pickup points are shared with you after booking.
-          </p>
-        </div>
+        <SectionHeading
+          eyebrow={copy.eyebrow}
+          title={copy.title}
+          description={copy.description}
+          className="max-w-2xl"
+        />
 
         {graduations.length === 0 ? (
           <div className="mt-10 rounded-3xl border border-dashed border-neutral-300 p-8 sm:p-10 dark:border-neutral-700">
             <p className="font-display text-2xl font-medium text-neutral-900 dark:text-white">
-              This season&rsquo;s ceremonies are done.
+              {copy.emptyTitle}
             </p>
             <p className="mt-2 max-w-xl text-neutral-600 dark:text-neutral-400">
-              New dates go up as universities announce them. You can still order
-              for address delivery.
+              {copy.emptyBody}
             </p>
             <Button
               className="mt-6 rounded-xl font-semibold"

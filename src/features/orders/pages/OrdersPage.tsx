@@ -19,6 +19,7 @@ import { Button } from '@/shared/ui/Button'
 import { LoadingState } from '@/shared/ui/LoadingState'
 import { EmptyState } from '@/shared/ui/EmptyState'
 import { formatKsh } from '@/shared/utils/currency'
+import { TextInput } from '@/shared/ui/Field'
 
 export function OrdersPage() {
   const { user } = useAuth()
@@ -78,16 +79,15 @@ export function OrdersPage() {
         </div>
 
         <form onSubmit={handleLookup} className="flex items-center gap-2">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-neutral-400" />
-            <input
-              type="text"
-              value={orderLookupId}
-              onChange={(e) => setOrderLookupId(e.target.value)}
-              placeholder="Order ID (e.g. GF-2026-...)"
-              className="pl-9 pr-3 py-2 text-xs rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-neutral-900 dark:text-white uppercase placeholder:normal-case focus:outline-none focus:ring-2 focus:ring-rose-500"
-            />
-          </div>
+          <TextInput
+            icon={Search}
+            type="text"
+            value={orderLookupId}
+            onChange={(e) => setOrderLookupId(e.target.value)}
+            placeholder="Order ID (e.g. GF-2026-...)"
+            aria-label="Order ID"
+            className="text-xs uppercase placeholder:normal-case"
+          />
           <Button type="submit" variant="outline" size="sm">
             Open Pass
           </Button>
@@ -111,7 +111,7 @@ export function OrdersPage() {
               </Button>
               <Link to="/flowers">
                 <Button variant="outline" size="md">
-                  Browse 6 Products
+                  Browse Bouquets
                 </Button>
               </Link>
             </div>
@@ -238,5 +238,3 @@ export function OrdersPage() {
     </div>
   )
 }
-
-export default OrdersPage

@@ -1,14 +1,16 @@
 import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
+import { useSiteContent } from '@/features/content/state/useSiteContent'
 import { FlowerCard } from '@/features/flowers/components/FlowerCard'
 import type { Flower } from '@/features/flowers/types/flower.types'
 import type { AppError } from '@/shared/errors/app-error'
 import { ErrorState } from '@/shared/errors/ErrorState'
 import { EmptyState } from '@/shared/ui/EmptyState'
+import { SectionHeading } from '@/shared/ui/SectionHeading'
 
 const SKELETON_CARDS = ['a', 'b', 'c', 'd', 'e', 'f', 'g']
 
-export interface MenuSectionProps {
+interface MenuSectionProps {
   flowers: Flower[]
   isLoading: boolean
   error: AppError | null
@@ -21,6 +23,7 @@ export function MenuSection({
   error,
   onRetry,
 }: MenuSectionProps) {
+  const menu = useSiteContent('menu')
   return (
     <section
       id="menu"
@@ -28,24 +31,18 @@ export function MenuSection({
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="mb-10 flex flex-col gap-4 sm:mb-14 md:flex-row md:items-end md:justify-between">
-          <div className="max-w-2xl">
-            <p className="text-sm font-semibold tracking-widest text-rose-700 uppercase dark:text-rose-400">
-              Our bouquets
-            </p>
-            <h2 className="mt-3 font-display text-4xl leading-tight font-semibold tracking-tight text-balance text-neutral-900 sm:text-5xl dark:text-white">
-              Fresh bouquets for every graduate.
-            </h2>
-            <p className="mt-4 text-base leading-relaxed text-neutral-600 sm:text-lg dark:text-neutral-400">
-              From single fresh roses to premium bouquets, with pickup at your
-              Nairobi graduation or delivery to your door.
-            </p>
-          </div>
+          <SectionHeading
+            eyebrow={menu.eyebrow}
+            title={menu.title}
+            description={menu.description}
+            className="max-w-2xl"
+          />
 
           <Link
             to="/flowers"
             className="inline-flex shrink-0 items-center gap-2 text-sm font-semibold text-neutral-900 underline decoration-neutral-300 underline-offset-4 transition-colors hover:decoration-rose-600 dark:text-white dark:decoration-neutral-700 dark:hover:decoration-rose-400"
           >
-            Compare everything
+            {menu.linkLabel}
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
         </div>

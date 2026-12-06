@@ -1,5 +1,4 @@
-export type FlowerCategory =
-  'all' | 'bestsellers' | 'single' | 'mini' | 'classic' | 'candy' | 'premium'
+export type FlowerCategory = 'single' | 'mini' | 'classic' | 'candy' | 'premium'
 
 export interface Flower {
   id: string
@@ -14,22 +13,9 @@ export interface Flower {
   isFeatured: boolean
   inStock: boolean
   ribbonColors: string[]
-  schoolColorTags: string[]
-  flowerCount: number
   includesQrCard: boolean
   hasCandy: boolean
   candyUpgradeTargetId?: string
-  candyUpgradeLabel?: string
   candyUpgradePriceDiff?: number
   candyBaseId?: string
-  meaning: string
-}
-
-export type FlowerSortOption = 'price-asc' | 'price-desc' | 'featured' | 'name'
-
-export interface FlowerFilterOptions {
-  category: FlowerCategory
-  searchQuery: string
-  sortBy: FlowerSortOption
-  schoolColor?: string
 }

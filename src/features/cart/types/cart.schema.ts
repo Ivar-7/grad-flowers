@@ -1,18 +1,31 @@
 import { z } from 'zod'
+import { MAX_ITEM_QUANTITY } from './cart.types'
 
-export const CartItemAddOnSchema = z.object({
-  id: z.string().min(1),
-  name: z.string().min(1),
-  price: z.number().nonnegative(),
+const SafeIdSchema = z.string().regex(/^[A-Za-z0-9_-]{1,100}$/)
+
+const CustomBouquetSpecSchema = z.object({
+  stems: z
+    .array(
+      z.object({
+        id: SafeIdSchema,
+        quantity: z.number().int().positive().max(300),
+        colour: z.string().max(30).optional(),
+      }),
+    )
+    .min(1)
+    .max(30),
+  wrapId: SafeIdSchema.nullable(),
+  extraIds: z.array(SafeIdSchema).max(20),
 })
 
-export const CartItemSchema = z.object({
+const CartItemSchema = z.object({
   id: z.string().min(1),
   flowerId: z.string().min(1),
   designId: z
     .string()
     .regex(/^[A-Za-z0-9_-]{1,100}$/)
     .optional(),
+  custom: CustomBouquetSpecSchema.optional(),
   name: z.string().min(1),
   whatsInIt: z.string().optional(),
   imageUrl: z
@@ -23,17 +36,12 @@ export const CartItemSchema = z.object({
     ),
   category: z.string().min(1),
   imageAlt: z.string().optional(),
-  basePrice: z.number().positive(),
-  tier: z.enum(['standard', 'deluxe', 'grand']),
-  tierLabel: z.string().min(1),
   unitPrice: z.number().positive(),
-  quantity: z.number().int().positive().max(100),
+  quantity: z.number().int().positive().max(MAX_ITEM_QUANTITY),
   ribbonColor: z.string().min(1).optional(),
-  ribbonCustomText: z.string().max(40, 'Ribbon text max 40 chars').optional(),
   cardMessage: z.string().max(250, 'Card message max 250 chars').optional(),
   graduandTag: z.string().max(80).optional(),
   qrMessageId: z.string().optional(),
-  addOns: z.array(CartItemAddOnSchema).default([]),
   totalPrice: z.number().positive(),
 })
 

@@ -1,10 +1,5 @@
+import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import type { CartItem } from '@/features/cart/types/cart.types'
-import { designCartItem } from '@/features/cart/state/designCartItem'
-import { useDesigns } from '@/features/flowers/state/useDesigns'
-import { getProductDesigns } from '@/features/flowers/api/designs.api'
-import { getUpcomingGraduations } from '@/features/home/state/useUpcomingGraduations'
-import { useEffect, useRef, useState } from 'react'
 import {
   MapPin,
   Calendar,
@@ -13,35 +8,63 @@ import {
   ArrowLeft,
   CheckCircle2,
   ShieldCheck,
-  AlertCircle,
   Plus,
   Sparkles,
   Truck,
 } from 'lucide-react'
-import type {
-  DeliveryDetails,
-  Order,
-  PaymentDetails,
+import type { NewCartItem } from '@/features/cart/state/designCartItem'
+import { smallerBouquetSuggestions } from '@/features/cart/state/designCartItem'
+import { useCatalog } from '@/features/flowers/state/useCatalog'
+import { priceCustomSpec } from '@/features/builder/state/builderPricing'
+import { useBouquetOptions } from '@/features/builder/state/useBouquetOptions'
+import { useFlowerTypes } from '@/features/guide/state/useFlowerTypes'
+import { getProductDesigns } from '@/features/flowers/api/designs.api'
+import { useCurrentGraduations } from '@/features/home/state/useUpcomingGraduations'
+import {
+  CEREMONY_TIME_SLOTS,
+  getDeliveryFee,
+  type DeliveryDetails,
+  type PaymentDetails,
 } from '../types/checkout.types'
 import { useCart } from '@/features/cart/state/useCart'
-import { useAuth } from '@/features/auth/state/useAuth'
 import { useReferral } from '@/shared/referral/useReferral'
-import { SEEDED_FLOWERS } from '@/features/flowers/api/flowers.api'
 import { SITE_CONFIG } from '@/shared/config/site.config'
-import { createOrder, saveSessionReceipt } from '../api/orders.api'
-import { usePayheroCheckout } from '../state/usePayheroCheckout'
-import { normalizeError } from '@/shared/errors/error-normalizer'
-import { logError } from '@/shared/errors/error-logger'
+import { useOrderPayment } from '../state/useOrderPayment'
+import { PaymentAwaitingBanner, PendingOrderLink } from './PaymentFeedback'
 import { Button } from '@/shared/ui/Button'
 import { Badge } from '@/shared/ui/Badge'
+import { ErrorAlert } from '@/shared/ui/ErrorAlert'
 import { formatKsh } from '@/shared/utils/currency'
+import { useBrand, usePricing } from '@/features/content/state/useSiteContent'
 
-export interface ReviewStepProps {
+interface ReviewStepProps {
   delivery: DeliveryDetails
   payment: PaymentDetails
   onBack: () => void
   onSuccess: (orderId: string) => void
 }
+
+function SummaryCard({
+  icon,
+  title,
+  children,
+}: {
+  icon: ReactNode
+  title: string
+  children: ReactNode
+}) {
+  return (
+    <div className="p-4 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50/60 dark:bg-neutral-900/40">
+      <div className="flex items-center gap-2 mb-2 text-xs font-bold text-neutral-900 dark:text-white uppercase tracking-wider">
+        {icon}
+        <span>{title}</span>
+      </div>
+      {children}
+    </div>
+  )
+}
+
+const iconClass = 'h-3.5 w-3.5 text-rose-600 dark:text-rose-400'
 
 export function ReviewStep({
   delivery,
@@ -50,75 +73,89 @@ export function ReviewStep({
   onSuccess,
 }: ReviewStepProps) {
   const { items, summary, addItem, clearCart } = useCart()
-  const { user } = useAuth()
   const { referrer } = useReferral()
-  const checkout = usePayheroCheckout()
   const [orderError, setOrderError] = useState<string | null>(null)
-  const [pendingOrder, setPendingOrder] = useState<Order | null>(null)
-  const [isSubmitting, setIsSubmitting] = useState(false)
-  const submitting = useRef(false)
-  const pendingOrderRef = useRef<Order | null>(null)
 
-  const isDelivery = delivery.fulfillmentType === 'address-delivery'
-  const deliveryFee = isDelivery ? SITE_CONFIG.sameDayDeliveryFeeKsh : 0
-  const grandTotal = Math.ceil(summary.subtotal + deliveryFee)
-
-  const designCatalog = useDesigns()
-  const invalidItems = items.filter(
-    (item) =>
-      !getProductDesigns(designCatalog.designs, item.flowerId).some(
-        (design) =>
-          design.id === item.designId && design.price === item.unitPrice,
-      ),
-  )
-  const existingFlowerIds = new Set(items.map((item) => item.flowerId))
-  const smallerSuggestions = SEEDED_FLOWERS.filter(
-    (flower) =>
-      ['mini', 'mini-candy', 'single'].includes(flower.id) &&
-      !existingFlowerIds.has(flower.id),
-  )
-    .flatMap((flower) =>
-      getProductDesigns(designCatalog.designs, flower.id)
-        .slice(0, 1)
-        .map((design) => designCartItem(flower, design, 1)),
-    )
-    .slice(0, 2)
-
-  const { phase } = checkout
-  const isBusy = isSubmitting || phase === 'initiating' || phase === 'awaiting'
-  const errorMessage = orderError ?? checkout.errorMessage
-
-  useEffect(() => {
-    if (phase !== 'paid' || !pendingOrderRef.current) return
-    const confirmedOrder: Order = {
-      ...pendingOrderRef.current,
-      status: 'confirmed',
-    }
-    saveSessionReceipt(confirmedOrder)
-    const orderId = confirmedOrder.id
+  const openOrder = (orderId: string) => {
     clearCart()
     onSuccess(orderId)
-  }, [phase, clearCart, onSuccess])
+  }
+  const orderPayment = useOrderPayment(openOrder)
 
-  const handleAddSuggestion = (item: Omit<CartItem, 'id' | 'totalPrice'>) => {
-    pendingOrderRef.current = null
-    setPendingOrder(null)
+  const isDelivery = delivery.fulfillmentType === 'address-delivery'
+  const pricing = usePricing()
+  const brand = useBrand()
+  const deliveryFee = getDeliveryFee(
+    delivery.fulfillmentType,
+    pricing.deliveryFeeKsh,
+  )
+  const grandTotal = Math.ceil(summary.subtotal + deliveryFee)
+  const timeSlot = CEREMONY_TIME_SLOTS[delivery.ceremonyTimeSlot]
+
+  const designCatalog = useCatalog()
+  const flowerTypes = useFlowerTypes()
+  const bouquetOptions = useBouquetOptions()
+  const currentGraduations = useCurrentGraduations()
+  const hasCustomItems = items.some((item) => item.custom)
+  const catalog = {
+    ...designCatalog,
+    isLoading:
+      designCatalog.isLoading ||
+      (hasCustomItems && (flowerTypes.isLoading || bouquetOptions.isLoading)),
+    error:
+      designCatalog.error ??
+      (hasCustomItems ? (flowerTypes.error ?? bouquetOptions.error) : null),
+    retry: () => {
+      designCatalog.retry()
+      flowerTypes.retry()
+      bouquetOptions.retry()
+    },
+  }
+  const typeById = new Map(flowerTypes.items.map((type) => [type.id, type]))
+  const optionById = new Map(
+    bouquetOptions.items.map((option) => [option.id, option]),
+  )
+  const invalidItems = items.filter((item) =>
+    item.custom
+      ? priceCustomSpec(item.custom, typeById, optionById, pricing.custom) !==
+        item.unitPrice
+      : !getProductDesigns(
+          designCatalog.designs,
+          item.flowerId,
+          pricing.ranges,
+        ).some(
+          (design) =>
+            design.id === item.designId && design.price === item.unitPrice,
+        ),
+  )
+  const smallerSuggestions = smallerBouquetSuggestions(
+    designCatalog.products,
+    designCatalog.designs,
+    items.map((item) => item.flowerId),
+    pricing.ranges,
+  )
+
+  const { phase, isBusy, pendingOrder } = orderPayment
+  const errorMessage = orderError ?? orderPayment.errorMessage
+  const pendingOrderId = pendingOrder?.id
+
+  const handleAddSuggestion = (item: NewCartItem) => {
+    orderPayment.discardPendingOrder()
     addItem(item)
   }
 
   const handlePlaceOrder = async () => {
     setOrderError(null)
     if (
-      submitting.current ||
       isBusy ||
-      designCatalog.isLoading ||
-      designCatalog.error ||
+      catalog.isLoading ||
+      catalog.error ||
       invalidItems.length
     )
       return
     if (
       !isDelivery &&
-      !getUpcomingGraduations().some(
+      !currentGraduations().some(
         (station) =>
           station.campus === delivery.campusOrVenue &&
           station.nextGraduationDate === delivery.deliveryDate,
@@ -130,47 +167,23 @@ export function ReviewStep({
       return
     }
 
-    submitting.current = true
-    setIsSubmitting(true)
-    try {
-      if (!pendingOrderRef.current) {
-        const firstQrId = items.find((i) => i.qrMessageId)?.qrMessageId
-        const created = await createOrder({
-          userId: user ? user.uid : null,
-          userEmail: delivery.recipientEmail,
-          referrer,
-          qrMessageId: firstQrId,
-          items,
-          summary: {
-            subtotal: summary.subtotal,
-            deliveryFee,
-            total: grandTotal,
-          },
-          delivery,
-          paymentMethod: 'mpesa',
-        })
-        pendingOrderRef.current = created
-        setPendingOrder(created)
-      }
-
-      await checkout.start({
-        amount: grandTotal,
-        phoneNumber: payment.phoneNumber,
-        description: `${SITE_CONFIG.brandName} order ${pendingOrderRef.current.id}`,
-        orderId: pendingOrderRef.current.id,
-        userId: user ? user.uid : null,
-      })
-    } catch (err) {
-      const normalized = normalizeError(
-        err,
-        'Failed to start your M-Pesa payment. Please try again.',
-      )
-      logError(normalized, { feature: 'checkout', action: 'placeOrder' })
-      setOrderError(normalized.userMessage)
-    } finally {
-      submitting.current = false
-      setIsSubmitting(false)
-    }
+    await orderPayment.submit({
+      draft: {
+        userEmail: delivery.recipientEmail,
+        qrMessageId: items.find((item) => item.qrMessageId)?.qrMessageId,
+        items,
+        summary: {
+          subtotal: summary.subtotal,
+          deliveryFee,
+          total: grandTotal,
+        },
+        delivery,
+      },
+      phoneNumber: payment.phoneNumber,
+      describe: (orderId) => `${brand.name} order ${orderId}`,
+      failureMessage: 'Failed to start your M-Pesa payment. Please try again.',
+      action: 'placeOrder',
+    })
   }
 
   return (
@@ -187,36 +200,24 @@ export function ReviewStep({
       </div>
 
       {errorMessage && (
-        <div
-          role="alert"
-          className="p-3.5 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/40 text-red-700 dark:text-red-300 text-xs flex items-center justify-between gap-2.5"
-        >
-          <div className="flex items-center gap-2">
-            <AlertCircle className="h-4 w-4 shrink-0" />
-            <span>{errorMessage}</span>
-          </div>
-          {pendingOrder && (
-            <button
-              type="button"
-              onClick={() => {
-                const id = pendingOrder.id
-                clearCart()
-                onSuccess(id)
-              }}
-              className="shrink-0 font-bold underline cursor-pointer"
-            >
-              View Order Pass →
-            </button>
-          )}
-        </div>
+        <ErrorAlert
+          message={errorMessage}
+          action={
+            pendingOrderId && (
+              <PendingOrderLink
+                label="View Order Pass"
+                onOpen={() => openOrder(pendingOrderId)}
+              />
+            )
+          }
+        />
       )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div className="p-4 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50/60 dark:bg-neutral-900/40">
-          <div className="flex items-center gap-2 mb-2 text-xs font-bold text-neutral-900 dark:text-white uppercase tracking-wider">
-            <User className="h-3.5 w-3.5 text-rose-600 dark:text-rose-400" />
-            <span>Buyer &amp; Graduand</span>
-          </div>
+        <SummaryCard
+          icon={<User className={iconClass} />}
+          title="Buyer & Graduand"
+        >
           <p className="text-sm font-semibold text-neutral-900 dark:text-white">
             {delivery.recipientName}
           </p>
@@ -231,32 +232,30 @@ export function ReviewStep({
           <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
             Phone: {delivery.recipientPhone}
           </p>
-        </div>
+        </SummaryCard>
 
-        <div className="p-4 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50/60 dark:bg-neutral-900/40">
-          <div className="flex items-center gap-2 mb-2 text-xs font-bold text-neutral-900 dark:text-white uppercase tracking-wider">
-            {isDelivery ? (
-              <Truck className="h-3.5 w-3.5 text-rose-600 dark:text-rose-400" />
+        <SummaryCard
+          icon={
+            isDelivery ? (
+              <Truck className={iconClass} />
             ) : (
-              <MapPin className="h-3.5 w-3.5 text-rose-600 dark:text-rose-400" />
-            )}
-            <span>{isDelivery ? 'Delivery Address' : 'Graduation Pickup'}</span>
-          </div>
+              <MapPin className={iconClass} />
+            )
+          }
+          title={isDelivery ? 'Delivery Address' : 'Graduation Pickup'}
+        >
           <p className="text-sm font-semibold text-neutral-900 dark:text-white">
             {delivery.campusOrVenue}
           </p>
           <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
             {delivery.venueAddress}
           </p>
-        </div>
-      </div>
+        </SummaryCard>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div className="p-4 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50/60 dark:bg-neutral-900/40">
-          <div className="flex items-center gap-2 mb-2 text-xs font-bold text-neutral-900 dark:text-white uppercase tracking-wider">
-            <Calendar className="h-3.5 w-3.5 text-rose-600 dark:text-rose-400" />
-            <span>{isDelivery ? 'Delivery' : 'Pickup'} Date &amp; Window</span>
-          </div>
+        <SummaryCard
+          icon={<Calendar className={iconClass} />}
+          title={`${isDelivery ? 'Delivery' : 'Pickup'} Date & Window`}
+        >
           <p className="text-sm font-semibold text-neutral-900 dark:text-white">
             {new Date(delivery.deliveryDate).toLocaleDateString(undefined, {
               weekday: 'short',
@@ -265,35 +264,36 @@ export function ReviewStep({
               year: 'numeric',
             })}
           </p>
-          <p className="text-xs text-rose-600 dark:text-rose-400 font-medium mt-0.5 capitalize">
-            {delivery.ceremonyTimeSlot.replace(/-/g, ' ')}
+          <p className="text-xs text-rose-600 dark:text-rose-400 font-medium mt-0.5">
+            {timeSlot.title} · {timeSlot.hours}
           </p>
-        </div>
+        </SummaryCard>
 
-        <div className="p-4 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50/60 dark:bg-neutral-900/40">
-          <div className="flex items-center gap-2 mb-2 text-xs font-bold text-neutral-900 dark:text-white uppercase tracking-wider">
+        <SummaryCard
+          icon={
             <Smartphone className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-            <span>M-Pesa STK Push</span>
-          </div>
+          }
+          title="M-Pesa STK Push"
+        >
           <p className="text-sm font-semibold text-neutral-900 dark:text-white">
             M-Pesa via PayHero
           </p>
           <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
             Prompt sent to {payment.phoneNumber}
           </p>
-        </div>
+        </SummaryCard>
       </div>
 
-      {designCatalog.error && (
+      {catalog.error && (
         <div role="alert" className="space-y-2 text-sm">
-          <p>{designCatalog.error.userMessage}</p>
-          <Button variant="outline" onClick={designCatalog.retry}>
+          <p>{catalog.error.userMessage}</p>
+          <Button variant="outline" onClick={catalog.retry}>
             Try again
           </Button>
         </div>
       )}
-      {!designCatalog.isLoading &&
-        !designCatalog.error &&
+      {!catalog.isLoading &&
+        !catalog.error &&
         invalidItems.length > 0 && (
           <div
             role="alert"
@@ -416,31 +416,13 @@ export function ReviewStep({
       </div>
 
       {phase === 'awaiting' && (
-        <div
-          role="status"
-          className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900/40 text-emerald-800 dark:text-emerald-300 text-xs flex items-center justify-between gap-2.5"
-        >
-          <div className="flex items-center gap-2">
-            <Smartphone className="h-4 w-4 shrink-0" />
-            <span>
-              Check your phone ({payment.phoneNumber}) and enter your M-Pesa PIN
-              to approve {formatKsh(grandTotal)}.
-            </span>
-          </div>
-          {pendingOrder && (
-            <button
-              type="button"
-              onClick={() => {
-                const id = pendingOrder.id
-                clearCart()
-                onSuccess(id)
-              }}
-              className="shrink-0 font-bold underline cursor-pointer"
-            >
-              Open Pass →
-            </button>
-          )}
-        </div>
+        <PaymentAwaitingBanner
+          phoneNumber={payment.phoneNumber}
+          amount={grandTotal}
+          onOpenOrder={
+            pendingOrderId ? () => openOrder(pendingOrderId) : undefined
+          }
+        />
       )}
 
       <div className="flex items-center justify-between pt-4">
@@ -460,8 +442,8 @@ export function ReviewStep({
           size="lg"
           isLoading={isBusy}
           disabled={
-            designCatalog.isLoading ||
-            Boolean(designCatalog.error) ||
+            catalog.isLoading ||
+            Boolean(catalog.error) ||
             invalidItems.length > 0
           }
           onClick={handlePlaceOrder}

@@ -13,23 +13,18 @@ import {
 import { db } from '@/shared/firebase/firebase'
 import { normalizeError } from '@/shared/errors/error-normalizer'
 import { logError } from '@/shared/errors/error-logger'
-import type { Order, OrderStatus } from '../types/checkout.types'
+import {
+  CEREMONY_TIME_SLOTS,
+  type CeremonyTimeSlot,
+  type Order,
+  type OrderStatus,
+} from '../types/checkout.types'
 
 const SESSION_RECEIPT_KEY = 'grad_flowers_last_orders_session_v1'
 
-function getTimeSlotDescription(slot: string): string {
-  switch (slot) {
-    case 'morning-ceremony':
-      return '7:00 AM - 9:30 AM (Morning Processional Pickup)'
-    case 'midday-ceremony':
-      return '10:00 AM - 1:00 PM (Midday Graduation Pickup)'
-    case 'afternoon-ceremony':
-      return '1:30 PM - 4:30 PM (Afternoon Photo Call Pickup)'
-    case 'evening-banquet':
-      return '5:00 PM - 7:30 PM (Evening Celebration Pickup)'
-    default:
-      return 'Graduation Station Window'
-  }
+function getTimeSlotDescription(slotId: CeremonyTimeSlot): string {
+  const { hours, pickupLabel } = CEREMONY_TIME_SLOTS[slotId]
+  return `${hours} (${pickupLabel})`
 }
 
 function getSessionReceipts(): Order[] {
@@ -82,7 +77,6 @@ export async function createOrder(
       if (SITE_CONFIG.ribbonSelectionEnabled) return item
       const withoutRibbon = { ...item }
       delete withoutRibbon.ribbonColor
-      delete withoutRibbon.ribbonCustomText
       return withoutRibbon
     }),
     id,

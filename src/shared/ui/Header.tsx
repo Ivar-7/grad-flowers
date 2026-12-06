@@ -1,19 +1,50 @@
-﻿import { useState } from 'react'
+import { useState } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 import { motion, AnimatePresence } from 'motion/react'
-import { ShoppingBag, Package, Menu, X } from 'lucide-react'
-// import { CalendarHeart } from 'lucide-react'
+import {
+  ShoppingBag,
+  Package,
+  Menu,
+  X,
+  Settings,
+  type LucideIcon,
+} from 'lucide-react'
 import { useAuth } from '@/features/auth/state/useAuth'
 import { useCart } from '@/features/cart/state/useCart'
 import { useReferral } from '@/shared/referral/useReferral'
-import { SITE_CONFIG } from '@/shared/config/site.config'
+import { useBrand } from '@/features/content/state/useSiteContent'
 import { ThemeToggle } from '../theme/ThemeToggle'
 import { cn } from '../utils/cn'
+import { BrandMark } from './BrandMark'
+
+interface NavItem {
+  to: string
+  label: string
+  /** Longer label for the mobile menu, where there is room for it. */
+  mobileLabel?: string
+  icon?: LucideIcon
+  end?: boolean
+}
+
+const NAV_ITEMS: readonly NavItem[] = [
+  { to: '/', label: 'Home', end: true },
+  { to: '/flowers', label: 'Bouquets' },
+  { to: '/build', label: 'Build Your Own' },
+  { to: '/guide', label: 'Flower Guide' },
+  { to: '/reviews', label: 'Reviews' },
+  {
+    to: '/orders',
+    label: 'My Orders',
+    mobileLabel: 'My Orders & Pass',
+    icon: Package,
+  },
+]
 
 export function Header() {
-  const { user, isAuthenticated } = useAuth()
+  const { user, isAuthenticated, isAdmin } = useAuth()
   const { itemCount, openDrawer, openQuickOrder } = useCart()
   const { referrer } = useReferral()
+  const brand = useBrand()
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
 
   const navLinkClass = ({ isActive }: { isActive: boolean }) =>
@@ -23,6 +54,10 @@ export function Header() {
         ? 'text-rose-600 dark:text-rose-400 bg-rose-50/70 dark:bg-rose-950/40 font-semibold'
         : 'text-neutral-600 hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-neutral-800',
     )
+
+  const navItems: readonly NavItem[] = isAdmin
+    ? [...NAV_ITEMS, { to: '/admin', label: 'Admin', icon: Settings }]
+    : NAV_ITEMS
 
   const displayName =
     user?.displayName || user?.email?.split('@')[0] || 'Graduate'
@@ -41,63 +76,31 @@ export function Header() {
             to="/"
             className="group flex items-center gap-2.5 text-neutral-900 dark:text-white font-bold text-lg tracking-tight"
           >
-            <span className="relative flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-rose-600 via-amber-600 to-rose-800 text-white shadow-md shadow-rose-500/20 ring-1 ring-white/20 transition-transform duration-200 group-hover:scale-105">
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                className="h-5 w-5"
-                aria-hidden="true"
-              >
-                <path
-                  d="M12 3L2.5 7.75L12 12.5L21.5 7.75L12 3Z"
-                  fill="currentColor"
-                />
-                <path
-                  d="M19.5 8.75V14.5"
-                  stroke="#FBBF24"
-                  strokeWidth="1.75"
-                  strokeLinecap="round"
-                />
-                <circle cx="19.5" cy="15.25" r="1.25" fill="#FBBF24" />
-                <path
-                  d="M6.5 13.5C6.5 16.8 8.9 19.5 12 20.5C15.1 19.5 17.5 16.8 17.5 13.5"
-                  stroke="currentColor"
-                  strokeWidth="1.75"
-                  strokeLinecap="round"
-                />
-                <path
-                  d="M12 14.5C10.5 14.5 9.25 15.75 9.25 17.25C10.75 17.25 12 16 12 14.5ZM12 14.5C13.5 14.5 14.75 15.75 14.75 17.25C13.25 17.25 12 16 12 14.5Z"
-                  fill="#FBBF24"
-                />
-              </svg>
-            </span>
+            <BrandMark
+              className="relative h-9 w-9 shadow-md transition-transform duration-200 group-hover:scale-105"
+              iconClassName="h-5 w-5"
+            />
             <span className="flex items-center gap-1">
-              <span>{SITE_CONFIG.brandName}</span>
+              <span>{brand.name}</span>
               <span className="hidden sm:inline text-xs font-extrabold uppercase tracking-wider text-rose-600 dark:text-rose-400">
-                {SITE_CONFIG.brandBadge}
+                {brand.badge}
               </span>
             </span>
           </Link>
 
           <nav className="hidden lg:flex items-center gap-1">
-            <NavLink to="/" end className={navLinkClass}>
-              Home
-            </NavLink>
-            <NavLink to="/flowers" className={navLinkClass}>
-              Bouquets
-            </NavLink>
-            {/* <NavLink to="/leads" className={navLinkClass}>
-              <span className="flex items-center gap-1.5">
-                <CalendarHeart className="h-3.5 w-3.5" />
-                <span>Supply & Photos</span>
-              </span>
-            </NavLink> */}
-            <NavLink to="/orders" className={navLinkClass}>
-              <span className="flex items-center gap-1.5">
-                <Package className="h-3.5 w-3.5" />
-                <span>My Orders</span>
-              </span>
-            </NavLink>
+            {navItems.map(({ to, label, icon: Icon, end }) => (
+              <NavLink key={to} to={to} end={end} className={navLinkClass}>
+                {Icon ? (
+                  <span className="flex items-center gap-1.5">
+                    <Icon className="h-3.5 w-3.5" />
+                    <span>{label}</span>
+                  </span>
+                ) : (
+                  label
+                )}
+              </NavLink>
+            ))}
           </nav>
         </div>
 
@@ -188,35 +191,17 @@ export function Header() {
               {referrerBadge && (
                 <div className="px-3 pb-1 sm:hidden">{referrerBadge}</div>
               )}
-              <NavLink
-                to="/"
-                end
-                onClick={() => setIsMobileMenuOpen(false)}
-                className={navLinkClass}
-              >
-                Home
-              </NavLink>
-              <NavLink
-                to="/flowers"
-                onClick={() => setIsMobileMenuOpen(false)}
-                className={navLinkClass}
-              >
-                Bouquets
-              </NavLink>
-              {/* <NavLink
-                to="/leads"
-                onClick={() => setIsMobileMenuOpen(false)}
-                className={navLinkClass}
-              >
-                Weekly Supply & Graduation Photos
-              </NavLink> */}
-              <NavLink
-                to="/orders"
-                onClick={() => setIsMobileMenuOpen(false)}
-                className={navLinkClass}
-              >
-                My Orders & Pass
-              </NavLink>
+              {navItems.map(({ to, label, mobileLabel, end }) => (
+                <NavLink
+                  key={to}
+                  to={to}
+                  end={end}
+                  onClick={() => setIsMobileMenuOpen(false)}
+                  className={navLinkClass}
+                >
+                  {mobileLabel ?? label}
+                </NavLink>
+              ))}
             </div>
           </motion.nav>
         )}

@@ -17,7 +17,7 @@ The Auth feature provides end-to-end authentication and graduate profile managem
 ## Architecture
 
 - `types/`:
-  - `auth.types.ts`: `AuthUser`, `UserProfileDoc`, `AuthMode`, `AuthState`.
+  - `auth.types.ts`: `AuthUser`, `UserProfileDoc`, `AuthMode`.
   - `auth.schema.ts`: Zod validation schemas for login, registration, and password recovery.
 - `api/`:
   - `auth.api.ts`: Firebase Auth operations with normalized error handling.
@@ -25,10 +25,13 @@ The Auth feature provides end-to-end authentication and graduate profile managem
   - `auth.context.ts`: Fast Refresh compliant React context container.
   - `AuthProvider.tsx`: Root context provider managing session lifecycle.
   - `useAuth.ts`: Custom hook to consume authentication state and actions.
+  - `useAuthRequest.ts`: Runs one auth call at a time and turns failures into a user-facing message.
 - `components/`:
   - `LoginForm.tsx`: Email/password and Google login with forgot password link.
   - `SignUpForm.tsx`: Account creation with confirmation validation.
   - `ForgotPasswordForm.tsx`: Password recovery form with dispatch feedback.
+  - `AuthFields.tsx`: `AuthField` and `PasswordField` (with show/hide toggle) in the auth forms' style.
+  - `GoogleAuthSection.tsx`: Google button and "or with email" divider shared by login and sign-up.
   - `UserProfileCard.tsx`: Active graduate profile view with logout action.
   - `AuthForm.tsx`: State orchestrator with smooth Motion transitions between modes.
 - `pages/`:

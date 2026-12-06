@@ -1,21 +1,8 @@
 import { QrCode } from 'lucide-react'
+import { useSiteContent } from '@/features/content/state/useSiteContent'
 import type { Flower } from '@/features/flowers/types/flower.types'
 import { formatKsh } from '@/shared/utils/currency'
-
-const STEPS = [
-  {
-    title: 'Pick a bouquet',
-    body: 'Choose a bouquet design and personalise it with a short card note or a QR voice or video message. No account needed.',
-  },
-  {
-    title: 'Pay with M-Pesa',
-    body: 'Choose graduation pickup or address delivery, enter your 07… or 01… M-Pesa number, and approve the prompt on your phone.',
-  },
-  {
-    title: 'Pickup or delivery',
-    body: 'For graduation pickup we connect you with an available vendor. For delivery, in-stock bouquets go out same day (small fee) or within 2–4 days when freshly sourced.',
-  },
-]
+import { SectionHeading } from '@/shared/ui/SectionHeading'
 
 interface CandyUpgrade {
   id: string
@@ -37,17 +24,18 @@ function getCandyUpgrades(flowers: Flower[]): CandyUpgrade[] {
         from: flower.name,
         to: target.name,
         contents: target.whatsInIt,
-        extra: target.price - flower.price,
+        extra: flower.candyUpgradePriceDiff ?? target.price - flower.price,
       },
     ]
   })
 }
 
-export interface HowItWorksSectionProps {
+interface HowItWorksSectionProps {
   flowers: Flower[]
 }
 
 export function HowItWorksSection({ flowers }: HowItWorksSectionProps) {
+  const copy = useSiteContent('howItWorks')
   const candyUpgrades = getCandyUpgrades(flowers)
   const qrBouquets = flowers
     .filter((flower) => flower.includesQrCard)
@@ -56,17 +44,15 @@ export function HowItWorksSection({ flowers }: HowItWorksSectionProps) {
   return (
     <section className="bg-emerald-950 py-16 text-emerald-50 sm:py-24">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="max-w-3xl">
-          <p className="text-sm font-semibold tracking-widest text-amber-300 uppercase">
-            How it works
-          </p>
-          <h2 className="mt-3 font-display text-4xl leading-tight font-semibold tracking-tight text-balance sm:text-5xl">
-            Order in a minute. Pick up or get it delivered.
-          </h2>
-        </div>
+        <SectionHeading
+          eyebrow={copy.eyebrow}
+          title={copy.title}
+          tone="dark"
+          className="max-w-3xl"
+        />
 
         <ol className="mt-12 grid gap-10 md:grid-cols-3 md:gap-8">
-          {STEPS.map((step, index) => (
+          {copy.steps.map((step, index) => (
             <li
               key={step.title}
               className="border-t border-emerald-800 pt-6 md:pr-6"
@@ -98,11 +84,10 @@ export function HowItWorksSection({ flowers }: HowItWorksSectionProps) {
             </div>
             <div>
               <h3 className="font-display text-3xl leading-tight font-semibold">
-                A card that talks.
+                {copy.qrTitle}
               </h3>
               <p className="mt-3 leading-relaxed text-emerald-100/80">
-                Record a voice note or upload a short video when you order. They
-                scan the card tucked into the bouquet and hear it from you.
+                {copy.qrBody}
               </p>
               {qrBouquets.length > 0 && (
                 <p className="mt-4 text-sm font-medium text-amber-200">
@@ -114,11 +99,10 @@ export function HowItWorksSection({ flowers }: HowItWorksSectionProps) {
 
           <article className="rounded-3xl bg-emerald-900 p-7 sm:p-10">
             <h3 className="font-display text-3xl leading-tight font-semibold">
-              Add something sweet.
+              {copy.candyTitle}
             </h3>
             <p className="mt-3 leading-relaxed text-emerald-100/80">
-              Flip the candy switch on a bouquet and we tuck treats in with the
-              roses.
+              {copy.candyBody}
             </p>
             {candyUpgrades.length > 0 && (
               <ul className="mt-6 divide-y divide-emerald-800 border-y border-emerald-800">

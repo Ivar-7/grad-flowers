@@ -1,6 +1,5 @@
 import { z } from 'zod'
-import { normalizeKenyanPhone } from '@/features/checkout/types/checkout.schema'
-import { SITE_CONFIG } from '@/shared/config/site.config'
+import { normalizeKenyanPhone } from '@/shared/config/business-rules'
 
 export const UpsertSellerSchema = z.object({
   code: z
@@ -25,8 +24,7 @@ export const UpsertSellerSchema = z.object({
   manualSoldCount: z.number().int().nonnegative().default(0),
   commissionPerOrderKsh: z
     .number()
-    .nonnegative('Commission cannot be negative')
-    .default(SITE_CONFIG.referralCommissionPerOrderKsh),
+    .nonnegative('Commission cannot be negative'),
   available: z.boolean().default(true),
 })
 

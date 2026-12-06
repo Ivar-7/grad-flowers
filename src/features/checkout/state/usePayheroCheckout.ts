@@ -7,14 +7,12 @@ import {
   type StartPayheroPaymentInput,
 } from '../api/payments.api'
 
-export type CheckoutPhase =
-  'idle' | 'initiating' | 'awaiting' | 'paid' | 'failed'
+type CheckoutPhase = 'idle' | 'initiating' | 'awaiting' | 'paid' | 'failed'
 
 interface PayheroCheckout {
   phase: CheckoutPhase
   errorMessage: string | null
   start: (input: StartPayheroPaymentInput) => Promise<void>
-  reset: () => void
 }
 
 export function usePayheroCheckout(): PayheroCheckout {
@@ -76,11 +74,5 @@ export function usePayheroCheckout(): PayheroCheckout {
     [fail, stopWatching],
   )
 
-  const reset = useCallback(() => {
-    stopWatching()
-    setErrorMessage(null)
-    setPhase('idle')
-  }, [stopWatching])
-
-  return { phase, errorMessage, start, reset }
+  return { phase, errorMessage, start }
 }

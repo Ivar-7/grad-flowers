@@ -1,7 +1,7 @@
-import { SITE_CONFIG } from '@/shared/config/site.config'
+import { getSiteOrigin } from '@/shared/config/site.config'
 import { doc, getDoc, setDoc } from 'firebase/firestore'
-import { getDownloadURL, ref, uploadBytes } from 'firebase/storage'
-import { db, storage } from '@/shared/firebase/firebase'
+import { db } from '@/shared/firebase/firebase'
+import { uploadFile } from '@/shared/firebase/storage'
 import { normalizeError } from '@/shared/errors/error-normalizer'
 import { logError } from '@/shared/errors/error-logger'
 import { CreateQrMessageSchema, QrMessageDocSchema } from '../types/qr.schema'
@@ -49,9 +49,11 @@ export async function createQrMessage(
         : 'webm'
 
     try {
-      const storageRef = ref(storage, `qr-messages/${id}/message.${ext}`)
-      await uploadBytes(storageRef, input.mediaFile, { contentType })
-      mediaUrl = await getDownloadURL(storageRef)
+      mediaUrl = await uploadFile(
+        `qr-messages/${id}/message.${ext}`,
+        input.mediaFile,
+        contentType,
+      )
     } catch (uploadErr) {
       logError(
         normalizeError(
@@ -106,7 +108,5 @@ export async function fetchQrMessageById(
 }
 
 export function getQrCardUrl(id: string): string {
-  const origin =
-    typeof window !== 'undefined' ? window.location.origin : SITE_CONFIG.siteUrl
-  return `${origin}/qr/${encodeURIComponent(id)}`
+  return `${getSiteOrigin()}/qr/${encodeURIComponent(id)}`
 }

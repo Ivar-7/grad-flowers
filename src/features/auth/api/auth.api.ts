@@ -23,7 +23,7 @@ import {
 } from '../types/auth.schema'
 import type { AuthUser, UserProfileDoc, UserRole } from '../types/auth.types'
 
-export function mapFirebaseUser(
+function mapFirebaseUser(
   user: User | null,
   role: UserRole = 'customer',
 ): AuthUser | null {
@@ -76,7 +76,7 @@ async function syncUserProfileDoc(
   }
 }
 
-export async function fetchUserRole(uid: string): Promise<UserRole> {
+async function fetchUserRole(uid: string): Promise<UserRole> {
   try {
     const snap = await getDoc(doc(db, 'users', uid))
     if (snap.exists()) {

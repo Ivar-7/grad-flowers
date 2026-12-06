@@ -40,7 +40,7 @@ export async function startPayheroPayment(
   return StartPaymentResponseSchema.parse(result.data).paymentId
 }
 
-export interface PaymentSnapshot {
+interface PaymentSnapshot {
   status: PaymentStatus
   errorMessage: string | null
 }

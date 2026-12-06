@@ -1,13 +1,18 @@
+import { formatFlowerRange } from '@/features/flowers/api/flower-catalog'
+import { useCatalog } from '@/features/flowers/state/useCatalog'
 import {
-  formatFlowerRange,
-  SEEDED_FLOWERS,
-} from '@/features/flowers/api/flower-catalog'
+  useBrand,
+  useSiteContent,
+} from '@/features/content/state/useSiteContent'
 import { Heart, MapPin, MessageCircle, ShieldCheck } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { SITE_CONFIG } from '@/shared/config/site.config'
+import { BrandMark } from './BrandMark'
 
 export function Footer() {
   const currentYear = new Date().getFullYear()
+  const brand = useBrand()
+  const footer = useSiteContent('footer')
+  const { products } = useCatalog()
 
   return (
     <footer className="mt-auto border-t border-neutral-200 bg-neutral-50 dark:border-neutral-800 dark:bg-neutral-950/60">
@@ -18,50 +23,20 @@ export function Footer() {
               to="/"
               className="group inline-flex items-center gap-2.5 text-neutral-900 dark:text-white font-bold text-lg"
             >
-              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-rose-600 via-amber-600 to-rose-800 text-white shadow-sm shadow-rose-500/20 ring-1 ring-white/20">
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  className="h-4 w-4"
-                  aria-hidden="true"
-                >
-                  <path
-                    d="M12 3L2.5 7.75L12 12.5L21.5 7.75L12 3Z"
-                    fill="currentColor"
-                  />
-                  <path
-                    d="M19.5 8.75V14.5"
-                    stroke="#FBBF24"
-                    strokeWidth="1.75"
-                    strokeLinecap="round"
-                  />
-                  <circle cx="19.5" cy="15.25" r="1.25" fill="#FBBF24" />
-                  <path
-                    d="M6.5 13.5C6.5 16.8 8.9 19.5 12 20.5C15.1 19.5 17.5 16.8 17.5 13.5"
-                    stroke="currentColor"
-                    strokeWidth="1.75"
-                    strokeLinecap="round"
-                  />
-                  <path
-                    d="M12 14.5C10.5 14.5 9.25 15.75 9.25 17.25C10.75 17.25 12 16 12 14.5ZM12 14.5C13.5 14.5 14.75 15.75 14.75 17.25C13.25 17.25 12 16 12 14.5Z"
-                    fill="#FBBF24"
-                  />
-                </svg>
-              </span>
-              <span>{SITE_CONFIG.fullBrandName}</span>
+              <BrandMark className="h-8 w-8 shadow-sm" iconClassName="h-4 w-4" />
+              <span>{brand.name}</span>
             </Link>
             <p className="text-sm text-neutral-600 dark:text-neutral-400 max-w-sm leading-relaxed">
-              Fresh Kenyan rose bouquets for graduation day. Pay with M-Pesa for
-              pickup at your graduation event or delivery to your address.
+              {footer.blurb}
             </p>
             <div className="flex flex-wrap items-center gap-4 text-xs text-neutral-500 pt-2">
               <span className="inline-flex items-center gap-1">
                 <MapPin className="h-3.5 w-3.5 text-rose-500" />
-                Nairobi graduations
+                {footer.location}
               </span>
               <span className="inline-flex items-center gap-1">
                 <ShieldCheck className="h-3.5 w-3.5 text-emerald-500" />
-                Instant M-Pesa Checkout
+                {footer.trust}
               </span>
             </div>
           </div>
@@ -71,7 +46,7 @@ export function Footer() {
               Bouquet Menu
             </h4>
             <ul className="space-y-2 text-xs text-neutral-600 dark:text-neutral-400">
-              {SEEDED_FLOWERS.map((flower) => (
+              {products.map((flower) => (
                 <li key={flower.id}>
                   <Link
                     to={`/flowers/${flower.id}`}
@@ -81,6 +56,14 @@ export function Footer() {
                   </Link>
                 </li>
               ))}
+              <li>
+                <Link
+                  to="/build"
+                  className="font-semibold transition-colors hover:text-rose-600 dark:hover:text-white"
+                >
+                  Build your own bouquet
+                </Link>
+              </li>
             </ul>
           </div>
 
@@ -97,23 +80,31 @@ export function Footer() {
                   My Orders &amp; Collection Pass
                 </Link>
               </li>
-              {/* <li>
+              <li>
                 <Link
-                  to="/leads"
+                  to="/guide"
                   className="hover:text-rose-600 dark:hover:text-white transition-colors"
                 >
-                  Weekly Flower Supply &amp; Photo Booking
+                  Know Your Flowers
                 </Link>
-              </li> */}
+              </li>
+              <li>
+                <Link
+                  to="/reviews"
+                  className="hover:text-rose-600 dark:hover:text-white transition-colors"
+                >
+                  Reviews
+                </Link>
+              </li>
               <li>
                 <a
-                  href={SITE_CONFIG.buildWhatsAppUrl()}
+                  href={brand.buildWhatsAppUrl()}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1.5 text-emerald-700 hover:text-emerald-600 dark:text-emerald-400 dark:hover:text-emerald-300 font-medium transition-colors"
                 >
                   <MessageCircle className="h-3.5 w-3.5" />
-                  <span>WhatsApp {SITE_CONFIG.whatsappDisplay}</span>
+                  <span>WhatsApp {brand.whatsappDisplay}</span>
                 </a>
               </li>
             </ul>
@@ -122,12 +113,12 @@ export function Footer() {
 
         <div className="pt-8 border-t border-neutral-200/60 dark:border-neutral-800/60 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-neutral-400 dark:text-neutral-500">
           <p>
-            © {currentYear} {SITE_CONFIG.fullBrandName}. All rights reserved.
+            © {currentYear} {brand.name}. All rights reserved.
           </p>
           <p className="flex items-center gap-1">
             <span>Hand-tied with</span>
             <Heart className="h-3 w-3 text-rose-500 fill-rose-500" />
-            <span>for Kenyan graduates &amp; proud families.</span>
+            <span>{footer.creditLine}</span>
           </p>
         </div>
       </div>

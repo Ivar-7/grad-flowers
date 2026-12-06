@@ -6,7 +6,7 @@ The Flowers feature manages seven graduation bouquet categories, design gallerie
 
 ## Official Price List
 
-The client and payment functions use the price ranges in `firebase_functions/src/app/catalog.ts`. Each design has a price within its category's range. Staff can upload a photo, edit a design, and change its publication status under the Bouquet Catalog tab. Published Mini, Classic, and Premium designs can also be ordered with the corresponding Candy upgrade.
+The client and payment functions use the price ranges in `functions/src/app/catalog.ts`. Each design has a price within its category's range. Staff can upload a photo, edit a design, and change its publication status under the Bouquet Catalog tab. Published Mini, Classic, and Premium designs can also be ordered with the corresponding Candy upgrade.
 
 ## Architecture
 

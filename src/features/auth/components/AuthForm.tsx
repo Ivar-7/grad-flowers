@@ -10,7 +10,7 @@ import { UserProfileCard } from './UserProfileCard'
 import { Card } from '@/shared/ui/Card'
 import { LoadingState } from '@/shared/ui/LoadingState'
 
-export interface AuthFormProps {
+interface AuthFormProps {
   initialMode?: AuthMode
   onSuccess?: () => void
 }

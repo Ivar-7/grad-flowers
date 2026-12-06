@@ -1,7 +1,7 @@
 import { AlertTriangle, RefreshCw } from 'lucide-react'
 import type { AppError } from './app-error'
 
-export interface ErrorStateProps {
+interface ErrorStateProps {
   error: AppError | string
   title?: string
   onRetry?: () => void

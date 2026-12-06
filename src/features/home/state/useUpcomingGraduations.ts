@@ -1,10 +1,8 @@
-import {
-  KENYAN_PICKUP_STATIONS,
-  type PickupStationPreset,
-} from '@/features/checkout/types/checkout.types'
+import { useSiteContent } from '@/features/content/state/useSiteContent'
+import type { PickupStation } from '@/features/content/types/content.schema'
 import { useNow } from './useNow'
 
-export interface UpcomingGraduation extends PickupStationPreset {
+export interface UpcomingGraduation extends PickupStation {
   /** Scheduled ceremony start in Nairobi time. */
   startsAt: number
   hasStarted: boolean
@@ -35,13 +33,24 @@ function getDateParts(timestamp: number) {
  * A station drops off the list once its ceremony day is over.
  */
 export function useUpcomingGraduations(): UpcomingGraduation[] {
-  return getUpcomingGraduations(useNow(ONE_MINUTE))
+  const { stations } = useSiteContent('calendar')
+  return listUpcomingGraduations(stations, useNow(ONE_MINUTE))
 }
 
-export function getUpcomingGraduations(now = Date.now()): UpcomingGraduation[] {
-  return KENYAN_PICKUP_STATIONS.map((station) => {
+/** A lookup that reads the clock when called, for checks at submit time. */
+export function useCurrentGraduations(): () => UpcomingGraduation[] {
+  const { stations } = useSiteContent('calendar')
+  return () => listUpcomingGraduations(stations)
+}
+
+/** The filter behind the hooks, usable with any list of stations. */
+export function listUpcomingGraduations(
+  stations: readonly PickupStation[],
+  now = Date.now(),
+): UpcomingGraduation[] {
+  return stations.map((station) => {
     const startsAt = Date.parse(
-      `${station.nextGraduationDate}T${station.startsAtLocal ?? '08:00'}:00+03:00`,
+      `${station.nextGraduationDate}T${station.startsAtLocal || '08:00'}:00+03:00`,
     )
     const endsAt = Date.parse(`${station.nextGraduationDate}T18:00:00+03:00`)
     return { station, startsAt, endsAt }

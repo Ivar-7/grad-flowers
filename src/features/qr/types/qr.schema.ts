@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-export const QrMediaTypeSchema = z.enum(['audio', 'video', 'note'])
+const QrMediaTypeSchema = z.enum(['audio', 'video', 'note'])
 
 export const QrMessageDocSchema = z.object({
   id: z.string().min(1),

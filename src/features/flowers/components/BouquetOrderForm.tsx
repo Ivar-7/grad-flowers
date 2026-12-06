@@ -2,31 +2,41 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useCart } from '@/features/cart/state/useCart'
 import { designCartItem } from '@/features/cart/state/designCartItem'
+import { MAX_ITEM_QUANTITY } from '@/features/cart/types/cart.types'
 import { QrMessageRecorder } from '@/features/qr/components/QrMessageRecorder'
 import { SITE_CONFIG } from '@/shared/config/site.config'
 import { Button } from '@/shared/ui/Button'
+import { inputClass } from '@/shared/ui/Field'
+import { QuantityStepper } from '@/shared/ui/QuantityStepper'
 import { formatKsh } from '@/shared/utils/currency'
-import { formatFlowerRange, SEEDED_FLOWERS } from '../api/flower-catalog'
+import { formatFlowerRange } from '../api/flower-catalog'
 import { getProductDesigns } from '../api/designs.api'
-import { useDesigns } from '../state/useDesigns'
+import { useCatalog } from '../state/useCatalog'
 import type { Flower } from '../types/flower.types'
 import { DesignGallery } from './DesignGallery'
+import { usePricing } from '@/features/content/state/useSiteContent'
 
-const fieldClass =
-  'w-full rounded-xl border border-neutral-300 bg-white px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900'
+interface BouquetOrderFormProps {
+  flower: Flower
+  initialDesignId?: string
+}
 
-export function BouquetOrderForm({ flower }: { flower: Flower }) {
+export function BouquetOrderForm({
+  flower,
+  initialDesignId,
+}: BouquetOrderFormProps) {
   const { addItem, openQuickOrder } = useCart()
-  const catalog = useDesigns()
-  const [selectedId, setSelectedId] = useState<string>()
+  const catalog = useCatalog()
+  const { ranges } = usePricing()
+  const [selectedId, setSelectedId] = useState<string | undefined>(initialDesignId)
   const [graduandTag, setGraduandTag] = useState('')
   const [cardMessage, setCardMessage] = useState('')
   const [qrMessageId, setQrMessageId] = useState<string>()
   const [quantity, setQuantity] = useState(1)
   const [ribbonColor, setRibbonColor] = useState('')
-  const designs = getProductDesigns(catalog.designs, flower.id)
+  const designs = getProductDesigns(catalog.designs, flower.id, ranges)
   const design = designs.find(({ id }) => id === selectedId)
-  const candyVariant = SEEDED_FLOWERS.find(
+  const candyVariant = catalog.products.find(
     ({ id }) => id === (flower.candyUpgradeTargetId ?? flower.candyBaseId),
   )
   const ribbon = SITE_CONFIG.ribbonSelectionEnabled
@@ -42,6 +52,19 @@ export function BouquetOrderForm({ flower }: { flower: Flower }) {
         <p className="max-w-2xl text-neutral-600 dark:text-neutral-300">
           {flower.whatsInIt}.
         </p>
+        {flower.description && (
+          <p className="max-w-2xl text-neutral-600 dark:text-neutral-300">
+            {flower.description}
+          </p>
+        )}
+        {!flower.inStock && (
+          <p
+            role="status"
+            className="max-w-2xl rounded-xl border border-amber-500 p-3 text-sm font-semibold"
+          >
+            This bouquet is sold out right now. Browse the others or check back soon.
+          </p>
+        )}
       </header>
 
       <section aria-labelledby="design-step" className="space-y-3">
@@ -68,7 +91,7 @@ export function BouquetOrderForm({ flower }: { flower: Flower }) {
         />
       </section>
 
-      {design && !catalog.error && (
+      {design && flower.inStock && !catalog.error && (
         <>
           <section aria-labelledby="tag-step" className="max-w-2xl space-y-3">
             <h2 id="tag-step" className="text-xl font-bold">
@@ -83,7 +106,7 @@ export function BouquetOrderForm({ flower }: { flower: Flower }) {
               value={graduandTag}
               onChange={(event) => setGraduandTag(event.target.value)}
               placeholder="Hongera!"
-              className={fieldClass}
+              className={inputClass}
             />
           </section>
 
@@ -115,7 +138,7 @@ export function BouquetOrderForm({ flower }: { flower: Flower }) {
                   maxLength={250}
                   value={cardMessage}
                   onChange={(event) => setCardMessage(event.target.value)}
-                  className={fieldClass}
+                  className={inputClass}
                 />
               </>
             )}
@@ -126,7 +149,7 @@ export function BouquetOrderForm({ flower }: { flower: Flower }) {
                   <select
                     value={ribbonColor}
                     onChange={(event) => setRibbonColor(event.target.value)}
-                    className={fieldClass}
+                    className={inputClass}
                   >
                     <option value="">Select a colour</option>
                     {flower.ribbonColors.map((color) => (
@@ -142,25 +165,11 @@ export function BouquetOrderForm({ flower }: { flower: Flower }) {
               4. Quantity
             </h2>
             <div className="flex flex-wrap items-center gap-3">
-              <div className="flex items-center gap-2 rounded-lg border border-neutral-300 dark:border-neutral-700">
-                <Button
-                  variant="ghost"
-                  aria-label="Decrease quantity"
-                  disabled={quantity <= 1}
-                  onClick={() => setQuantity(quantity - 1)}
-                >
-                  −
-                </Button>
-                <output aria-live="polite">{quantity}</output>
-                <Button
-                  variant="ghost"
-                  aria-label="Increase quantity"
-                  disabled={quantity >= 100}
-                  onClick={() => setQuantity(quantity + 1)}
-                >
-                  +
-                </Button>
-              </div>
+              <QuantityStepper
+                value={quantity}
+                max={MAX_ITEM_QUANTITY}
+                onChange={setQuantity}
+              />
               <Button
                 onClick={() =>
                   openQuickOrder({

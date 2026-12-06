@@ -6,16 +6,29 @@ service cloud.firestore {
     // ===============================================================
     //
     // Collection: flowers
+    // Document ID: {productId}
+    // Admin edits to an official bouquet (name, copy, photo, stock). Public read; admin-only write
+    //
+    // Collection: designs
+    // Document ID: {designId}
+    // Bouquet designs. Public read while active; admin-only write
+    //
+    // Collection: siteContent
+    // Document ID: {sectionId}
+    // Editable site copy, images, calendar and prices. Public read; admin-only write
+    //
+    // Collection: flowerTypes
     // Document ID: {flowerId}
-    // Access: Public read (catalog); admin-only write
+    // Flower guide and custom bouquet stems. Public read while active; admin-only write
     //
-    // Collection: categories
-    // Document ID: {categoryId}
-    // Access: Public read; admin-only write
+    // Collection: bouquetOptions
+    // Document ID: {optionId}
+    // Wraps and extras for custom bouquets. Public read while active; admin-only write
     //
-    // Collection: graduations
-    // Document ID: {gradId}
-    // Access: Public read (calendar); staff/admin write
+    // Collection: reviews
+    // Document ID: {userId}__{target}
+    // One review per customer per target. Anyone reads approved reviews; the author reads,
+    // creates and edits their own (always back to 'pending'); only an admin moderates
     //
     // Collection: users
     // Document ID: {userId} (Firebase Auth UID)
@@ -263,31 +276,98 @@ service cloud.firestore {
         && isValidOptionalString(data, 'createdAt', 1, 40);
     }
 
+    function isValidReviewFields(data) {
+      return isValidString(data.authorName, 2, 40)
+        && isValidString(data.target, 1, 40)
+        && data.rating is int
+        && data.rating >= 1
+        && data.rating <= 5
+        && isValidString(data.title, 0, 80)
+        && isValidString(data.body, 10, 1000);
+    }
+
+    function isValidReviewCreate(data) {
+      return data.keys().hasOnly([
+          'userId', 'authorName', 'target', 'rating', 'title', 'body',
+          'status', 'reply', 'featured', 'createdAt'
+        ])
+        && data.keys().hasAll([
+          'userId', 'authorName', 'target', 'rating', 'title', 'body',
+          'status', 'reply', 'featured', 'createdAt'
+        ])
+        && data.userId == request.auth.uid
+        && data.status == 'pending'
+        && data.reply == ''
+        && data.featured == false
+        && data.createdAt == request.time
+        && isValidReviewFields(data);
+    }
+
+    // An author can change their words and rating, which sends the review back to 'pending'.
+    function isValidReviewEdit(data, existing) {
+      return data.diff(existing).affectedKeys().hasOnly(['authorName', 'rating', 'title', 'body', 'status'])
+        && data.status == 'pending'
+        && isValidReviewFields(data);
+    }
+
+    // An admin can only decide, reply and feature; the customer's words stay untouched.
+    function isValidReviewModeration(data, existing) {
+      return data.diff(existing).affectedKeys().hasOnly(['status', 'reply', 'featured'])
+        && data.status in ['pending', 'approved', 'rejected']
+        && isValidString(data.reply, 0, 500)
+        && data.featured is bool;
+    }
+
     // ===============================================================
     // Collection Rules
     // ===============================================================
 
-    // Public flowers catalog: anyone can read, admin-only writes
+    // Official bouquet edits: anyone can read, admin-only writes
     match /flowers/{flowerId} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
+    // Bouquet designs: public while active, everything else admin-only
     match /designs/{designId} {
-      allow read: if resource.data.active == true || isStaffOrAdmin();
-      allow create, update: if isStaffOrAdmin();
+      allow read: if resource.data.active == true || isAdmin();
+      allow write: if isAdmin();
     }
 
-    // Categories: public read, admin-only writes
-    match /categories/{categoryId} {
+    // Editable site copy, images, calendar and prices
+    match /siteContent/{sectionId} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
-    // Upcoming graduations calendar: public read, staff/admin write
-    match /graduations/{gradId} {
-      allow read: if true;
-      allow write: if isStaffOrAdmin();
+    // Flower guide and custom bouquet stems
+    match /flowerTypes/{flowerId} {
+      allow read: if resource.data.active == true || isAdmin();
+      allow write: if isAdmin();
+    }
+
+    // Wraps and extras for custom bouquets
+    match /bouquetOptions/{optionId} {
+      allow read: if resource.data.active == true || isAdmin();
+      allow write: if isAdmin();
+    }
+
+    // Reviews: approved ones are public; authors manage their own; admins moderate
+    match /reviews/{reviewId} {
+      allow read: if resource.data.status == 'approved'
+        || isOwner(resource.data.userId)
+        || isAdmin();
+      allow create: if isAuthenticated()
+        && reviewId == request.auth.uid + '__' + request.resource.data.target
+        && isValidReviewCreate(request.resource.data);
+      allow update: if (
+          isOwner(resource.data.userId)
+          && isValidReviewEdit(request.resource.data, resource.data)
+        ) || (
+          isAdmin()
+          && isValidReviewModeration(request.resource.data, resource.data)
+        );
+      allow delete: if isOwner(resource.data.userId) || isAdmin();
     }
 
     // User profiles: owner or staff can read; users cannot self-escalate role

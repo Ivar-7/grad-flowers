@@ -1,6 +1,6 @@
 import { MotionConfig } from 'motion/react'
 import { SITE_CONFIG } from '@/shared/config/site.config'
-import { useFlowers } from '@/features/flowers/state/useFlowers'
+import { useCatalog } from '@/features/flowers/state/useCatalog'
 import { useUpcomingGraduations } from '../state/useUpcomingGraduations'
 import { HeroSection } from '../components/HeroSection'
 import { MenuSection } from '../components/MenuSection'
@@ -9,12 +9,13 @@ import { GraduationCalendar } from '../components/GraduationCalendar'
 import { RibbonSection } from '../components/RibbonSection'
 import { JokeSection } from '../components/JokeSection'
 import { FaqSection } from '../components/FaqSection'
-// import { MoreServices } from '../components/MoreServices'
 import { OrderCta } from '../components/OrderCta'
-import { CustomBouquetSection } from '../components/CustomBouquetSection'
+import { BuilderPromoSection } from '../components/BuilderPromoSection'
+import { ReviewsSection } from '@/features/reviews/components/ReviewsSection'
+import { GuideTeaser } from '@/features/guide/components/GuideTeaser'
 
 export function HomePage() {
-  const catalog = useFlowers()
+  const catalog = useCatalog()
   const graduations = useUpcomingGraduations()
 
   return (
@@ -22,22 +23,21 @@ export function HomePage() {
       <div className="flex flex-1 flex-col">
         <HeroSection nextGraduation={graduations[0] ?? null} />
         <MenuSection
-          flowers={catalog.flowers}
+          flowers={catalog.products}
           isLoading={catalog.isLoading}
           error={catalog.error}
-          onRetry={catalog.refetch}
+          onRetry={catalog.retry}
         />
-        <HowItWorksSection flowers={catalog.flowers} />
+        <HowItWorksSection flowers={catalog.products} />
         <GraduationCalendar graduations={graduations} />
+        <GuideTeaser />
         {SITE_CONFIG.ribbonSelectionEnabled && <RibbonSection />}
+        <ReviewsSection />
         <JokeSection />
         <FaqSection />
-        <CustomBouquetSection />
-        {/* <MoreServices /> */}
+        <BuilderPromoSection />
         <OrderCta />
       </div>
     </MotionConfig>
   )
 }
-
-export default HomePage

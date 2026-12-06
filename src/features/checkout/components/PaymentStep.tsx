@@ -1,17 +1,13 @@
 import { useState, type FormEvent } from 'react'
-import {
-  Smartphone,
-  Lock,
-  ArrowLeft,
-  ArrowRight,
-  AlertCircle,
-} from 'lucide-react'
+import { Smartphone, Lock, ArrowLeft, ArrowRight } from 'lucide-react'
 import type { PaymentDetails } from '../types/checkout.types'
 import { PaymentDetailsSchema } from '../types/checkout.schema'
 import { normalizeError } from '@/shared/errors/error-normalizer'
 import { Button } from '@/shared/ui/Button'
+import { ErrorAlert } from '@/shared/ui/ErrorAlert'
+import { TextField } from '@/shared/ui/Field'
 
-export interface PaymentStepProps {
+interface PaymentStepProps {
   initialValues: PaymentDetails
   onBack: () => void
   onSubmit: (details: PaymentDetails) => void
@@ -49,37 +45,21 @@ export function PaymentStep({
         </p>
       </div>
 
-      {errorMessage && (
-        <div
-          role="alert"
-          className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/40 text-red-700 dark:text-red-300 text-xs flex items-center gap-2"
-        >
-          <AlertCircle className="h-4 w-4 shrink-0" />
-          <span>{errorMessage}</span>
-        </div>
-      )}
+      {errorMessage && <ErrorAlert message={errorMessage} />}
 
       <div className="p-5 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50/50 dark:bg-neutral-900/40">
-        <label
-          htmlFor="mpesa-phone"
-          className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5"
-        >
-          M-Pesa Phone Number *
-        </label>
-        <div className="relative">
-          <Smartphone className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-neutral-400" />
-          <input
-            id="mpesa-phone"
-            type="tel"
-            inputMode="tel"
-            autoComplete="tel"
-            required
-            value={phoneNumber}
-            onChange={(e) => setPhoneNumber(e.target.value)}
-            placeholder="0712345678"
-            className="w-full pl-10 pr-3.5 py-2 text-sm rounded-xl border border-neutral-300 bg-white dark:border-neutral-700 dark:bg-neutral-900 text-neutral-900 dark:text-white placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-          />
-        </div>
+        <TextField
+          id="mpesa-phone"
+          label="M-Pesa Phone Number *"
+          icon={Smartphone}
+          type="tel"
+          inputMode="tel"
+          autoComplete="tel"
+          required
+          value={phoneNumber}
+          onChange={(e) => setPhoneNumber(e.target.value)}
+          placeholder="0712345678"
+        />
       </div>
 
       <div className="flex items-center justify-between pt-4">

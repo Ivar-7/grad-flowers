@@ -3,11 +3,10 @@ import { motion, type HTMLMotionProps } from 'motion/react'
 import { Loader2 } from 'lucide-react'
 import { cn } from '../utils/cn'
 
-export type ButtonVariant =
-  'primary' | 'secondary' | 'outline' | 'ghost' | 'danger'
-export type ButtonSize = 'sm' | 'md' | 'lg'
+type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger'
+type ButtonSize = 'sm' | 'md' | 'lg'
 
-export interface ButtonProps extends Omit<
+interface ButtonProps extends Omit<
   ButtonHTMLAttributes<HTMLButtonElement>,
   'onAnimationStart' | 'onDragStart' | 'onDragEnd' | 'onDrag'
 > {

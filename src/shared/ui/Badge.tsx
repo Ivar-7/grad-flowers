@@ -1,9 +1,9 @@
 import type { HTMLAttributes, ReactNode } from 'react'
 import { cn } from '../utils/cn'
 
-export type BadgeVariant = 'default' | 'success' | 'warning' | 'info' | 'purple'
+type BadgeVariant = 'default' | 'success' | 'warning' | 'info' | 'purple'
 
-export interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
+interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
   variant?: BadgeVariant
   children: ReactNode
 }

@@ -6,7 +6,6 @@ import {
   Phone,
   User,
   MapPin,
-  AlertCircle,
   Send,
 } from 'lucide-react'
 import { submitLead } from '../api/leads.api'
@@ -16,6 +15,8 @@ import { Card } from '@/shared/ui/Card'
 import { Button } from '@/shared/ui/Button'
 import { Badge } from '@/shared/ui/Badge'
 import { normalizeError } from '@/shared/errors/error-normalizer'
+import { ErrorAlert } from '@/shared/ui/ErrorAlert'
+import { Field, inputClass, TextField } from '@/shared/ui/Field'
 
 const LEAD_TABS: {
   id: LeadType
@@ -184,104 +185,55 @@ export function LeadCaptureForms() {
             )}
           </div>
 
-          {errorMsg && (
-            <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/50 text-xs text-red-700 dark:text-red-300 flex items-center gap-2">
-              <AlertCircle className="h-4 w-4 shrink-0" />
-              <span>{errorMsg}</span>
-            </div>
-          )}
+          {errorMsg && <ErrorAlert message={errorMsg} />}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label
-                htmlFor="lead-name"
-                className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1"
-              >
-                Your Name *
-              </label>
-              <div className="relative">
-                <User className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-neutral-400" />
-                <input
-                  id="lead-name"
-                  type="text"
-                  required
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="e.g. Brian Ochieng"
-                  className="w-full pl-10 pr-3.5 py-2 text-sm rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-neutral-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-rose-500"
-                />
-              </div>
-            </div>
+            <TextField
+              id="lead-name"
+              label="Your Name *"
+              icon={User}
+              type="text"
+              required
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="e.g. Brian Ochieng"
+            />
 
-            <div>
-              <label
-                htmlFor="lead-phone"
-                className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1"
-              >
-                Phone / WhatsApp Number (07... / 01...) *
-              </label>
-              <div className="relative">
-                <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-neutral-400" />
-                <input
-                  id="lead-phone"
-                  type="tel"
-                  required
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  placeholder="0712345678"
-                  className="w-full pl-10 pr-3.5 py-2 text-sm rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-neutral-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-rose-500"
-                />
-              </div>
-            </div>
+            <TextField
+              id="lead-phone"
+              label="Phone / WhatsApp Number (07... / 01...) *"
+              icon={Phone}
+              type="tel"
+              required
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              placeholder="0712345678"
+            />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label
-                htmlFor="lead-location"
-                className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1"
-              >
-                {currentConfig.locationLabel}
-              </label>
-              <div className="relative">
-                <MapPin className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-neutral-400" />
-                <input
-                  id="lead-location"
-                  type="text"
-                  required
-                  value={locationOrCampus}
-                  onChange={(e) => setLocationOrCampus(e.target.value)}
-                  placeholder={currentConfig.locationPlaceholder}
-                  className="w-full pl-10 pr-3.5 py-2 text-sm rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-neutral-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-rose-500"
-                />
-              </div>
-            </div>
+            <TextField
+              id="lead-location"
+              label={currentConfig.locationLabel}
+              icon={MapPin}
+              type="text"
+              required
+              value={locationOrCampus}
+              onChange={(e) => setLocationOrCampus(e.target.value)}
+              placeholder={currentConfig.locationPlaceholder}
+            />
 
-            <div>
-              <label
-                htmlFor="lead-schedule"
-                className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1"
-              >
-                {currentConfig.scheduleLabel}
-              </label>
-              <input
-                id="lead-schedule"
-                type="text"
-                value={preferredDateOrSchedule}
-                onChange={(e) => setPreferredDateOrSchedule(e.target.value)}
-                placeholder={currentConfig.schedulePlaceholder}
-                className="w-full px-3.5 py-2 text-sm rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-neutral-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-rose-500"
-              />
-            </div>
+            <TextField
+              id="lead-schedule"
+              label={currentConfig.scheduleLabel}
+              type="text"
+              value={preferredDateOrSchedule}
+              onChange={(e) => setPreferredDateOrSchedule(e.target.value)}
+              placeholder={currentConfig.schedulePlaceholder}
+            />
           </div>
 
-          <div>
-            <label
-              htmlFor="lead-details"
-              className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1"
-            >
-              {currentConfig.detailsLabel}
-            </label>
+          <Field label={currentConfig.detailsLabel} htmlFor="lead-details">
             <textarea
               id="lead-details"
               rows={2}
@@ -289,9 +241,9 @@ export function LeadCaptureForms() {
               value={details}
               onChange={(e) => setDetails(e.target.value)}
               placeholder={currentConfig.detailsPlaceholder}
-              className="w-full px-3.5 py-2 text-sm rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-neutral-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-rose-500"
+              className={inputClass}
             />
-          </div>
+          </Field>
 
           <div className="flex justify-end pt-2">
             <Button

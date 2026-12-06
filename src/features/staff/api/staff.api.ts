@@ -7,7 +7,6 @@ import {
   updateDoc,
 } from 'firebase/firestore'
 import { db } from '@/shared/firebase/firebase'
-import { SITE_CONFIG } from '@/shared/config/site.config'
 import { normalizeError } from '@/shared/errors/error-normalizer'
 import { logError } from '@/shared/errors/error-logger'
 import {
@@ -18,7 +17,9 @@ import type { SellerRecord, SellerPerformanceRow } from '../types/staff.types'
 import type { Order } from '@/features/checkout/types/checkout.types'
 import type { LeadDoc } from '@/features/leads/types/leads.types'
 
-export async function fetchSellers(): Promise<SellerRecord[]> {
+export async function fetchSellers(
+  defaultCommissionKsh: number,
+): Promise<SellerRecord[]> {
   try {
     const snap = await getDocs(collection(db, 'sellers'))
     if (snap.empty) {
@@ -38,7 +39,7 @@ export async function fetchSellers(): Promise<SellerRecord[]> {
         commissionPerOrderKsh:
           typeof raw.commissionPerOrderKsh === 'number'
             ? raw.commissionPerOrderKsh
-            : SITE_CONFIG.referralCommissionPerOrderKsh,
+            : defaultCommissionKsh,
         earnedKsh: typeof raw.earnedKsh === 'number' ? raw.earnedKsh : 0,
         paidOutKsh: typeof raw.paidOutKsh === 'number' ? raw.paidOutKsh : 0,
         lastPaidAt: raw.lastPaidAt ?? null,
@@ -129,6 +130,7 @@ export function computeSellerLeaderboard(
   sellers: SellerRecord[],
   orders: Order[],
   leads: LeadDoc[],
+  defaultCommissionKsh: number,
 ): SellerPerformanceRow[] {
   const rows: SellerPerformanceRow[] = []
 
@@ -158,8 +160,7 @@ export function computeSellerLeaderboard(
     const leadsCount = sellerLeads.length
     const remainingStock = Math.max(0, seller.allocatedStock - itemsSoldCount)
 
-    const commissionRate =
-      seller.commissionPerOrderKsh ?? SITE_CONFIG.referralCommissionPerOrderKsh
+    const commissionRate = seller.commissionPerOrderKsh ?? defaultCommissionKsh
     const computedEarnedKsh = paidOrdersCount * commissionRate
     const earnedKsh = Math.max(seller.earnedKsh ?? 0, computedEarnedKsh)
     const paidOutKsh = seller.paidOutKsh ?? 0

@@ -10,7 +10,7 @@ import type { ResolvedTheme, Theme, ThemeContextValue } from './theme.types'
 
 const THEME_STORAGE_KEY = 'grad_flowers_theme'
 
-export interface ThemeProviderProps {
+interface ThemeProviderProps {
   children: ReactNode
   defaultTheme?: Theme
 }

@@ -55,7 +55,7 @@ export function GraduationCountdown({
   )
 }
 
-export interface GraduationTicketProps {
+interface GraduationTicketProps {
   graduation: UpcomingGraduation
   className?: string
 }

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { Inbox } from 'lucide-react'
 
-export interface EmptyStateProps {
+interface EmptyStateProps {
   title: string
   description?: string
   icon?: ReactNode

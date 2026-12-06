@@ -1,32 +1,29 @@
-import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useEffect } from 'react'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { useBrand } from '@/features/content/state/useSiteContent'
 import { SITE_CONFIG } from '@/shared/config/site.config'
 import { NotFoundPage } from '@/shared/ui/NotFoundPage'
-import { fetchFlowerById } from '../api/flowers.api'
-import { SEEDED_FLOWERS } from '../api/flower-catalog'
+import { ProductReviews } from '@/features/reviews/components/ProductReviews'
 import { BouquetOrderForm } from '../components/BouquetOrderForm'
-import type { Flower } from '../types/flower.types'
+import { useCatalog } from '../state/useCatalog'
 
 export function FlowerDetailPage() {
   const { id } = useParams()
-  const seed = SEEDED_FLOWERS.find((flower) => flower.id === id)
-  const [remoteFlower, setRemoteFlower] = useState<Flower | null>(null)
+  const [searchParams] = useSearchParams()
+  const { products } = useCatalog()
+  const brand = useBrand()
+  const flower = products.find((product) => product.id === id)
+  const flowerName = flower?.name
 
   useEffect(() => {
-    if (!seed) return
-    document.title = `${seed.name} Graduation Bouquet | ${SITE_CONFIG.brandName}`
-    let active = true
-    void fetchFlowerById(seed.id).then((flower) => {
-      if (active) setRemoteFlower(flower)
-    })
+    if (!flowerName) return
+    document.title = `${flowerName} Graduation Bouquet | ${brand.name}`
     return () => {
-      active = false
       document.title = SITE_CONFIG.siteTitle
     }
-  }, [seed])
+  }, [flowerName, brand.name])
 
-  if (!seed) return <NotFoundPage />
-  const flower = remoteFlower?.id === seed.id ? remoteFlower : seed
+  if (!flower) return <NotFoundPage />
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-8 sm:px-6 sm:py-12">
@@ -36,9 +33,12 @@ export function FlowerDetailPage() {
       >
         All bouquets
       </Link>
-      <BouquetOrderForm key={flower.id} flower={flower} />
+      <BouquetOrderForm
+        key={flower.id}
+        flower={flower}
+        initialDesignId={searchParams.get('design') ?? undefined}
+      />
+      <ProductReviews productId={flower.id} />
     </div>
   )
 }
-
-export default FlowerDetailPage

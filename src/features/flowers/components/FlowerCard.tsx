@@ -3,27 +3,26 @@ import { Link } from 'react-router-dom'
 import { motion } from 'motion/react'
 import { QrCode, Candy, Zap } from 'lucide-react'
 import type { Flower } from '../types/flower.types'
-import {
-  formatFlowerRange,
-  getFlowerImageAlt,
-  SEEDED_FLOWERS,
-} from '../api/flower-catalog'
+import { formatFlowerRange, getFlowerImageAlt } from '../api/flower-catalog'
+import { useCatalog } from '../state/useCatalog'
 import { useCart } from '@/features/cart/state/useCart'
 import { Badge } from '@/shared/ui/Badge'
 import { Card } from '@/shared/ui/Card'
+import { SwitchTrack } from '@/shared/ui/ToggleSwitch'
 import { formatKsh } from '@/shared/utils/currency'
 
-export interface FlowerCardProps {
+interface FlowerCardProps {
   flower: Flower
 }
 
 export function FlowerCard({ flower }: FlowerCardProps) {
   const { openQuickOrder } = useCart()
+  const { products } = useCatalog()
   const [candyUpgradeOn, setCandyUpgradeOn] = useState(false)
 
   // If this flower has a candy upgrade target (e.g. Mini -> Mini Candy, Classic -> Classic Candy)
   const upgradeTarget = flower.candyUpgradeTargetId
-    ? (SEEDED_FLOWERS.find((f) => f.id === flower.candyUpgradeTargetId) ?? null)
+    ? (products.find((f) => f.id === flower.candyUpgradeTargetId) ?? null)
     : null
 
   const activeFlower = candyUpgradeOn && upgradeTarget ? upgradeTarget : flower
@@ -53,6 +52,11 @@ export function FlowerCard({ flower }: FlowerCardProps) {
         <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/15 to-transparent" />
 
         <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
+          {!activeFlower.inStock && (
+            <Badge variant="warning" className="font-bold text-xs">
+              Sold out
+            </Badge>
+          )}
           {activeFlower.includesQrCard && (
             <Badge
               variant="default"
@@ -113,15 +117,7 @@ export function FlowerCard({ flower }: FlowerCardProps) {
                     : `Add ${upgradeTarget.name} (+${formatKsh(flower.candyUpgradePriceDiff ?? 0)})`}
                 </span>
               </span>
-              <span
-                className={`inline-flex h-5 w-9 shrink-0 items-center rounded-full p-0.5 transition-colors ${
-                  candyUpgradeOn
-                    ? 'bg-amber-500 justify-end'
-                    : 'bg-neutral-300 dark:bg-neutral-700 justify-start'
-                }`}
-              >
-                <span className="h-4 w-4 rounded-full bg-white shadow-2xs" />
-              </span>
+              <SwitchTrack checked={candyUpgradeOn} size="sm" />
             </button>
           </div>
         )}
@@ -131,7 +127,8 @@ export function FlowerCard({ flower }: FlowerCardProps) {
             type="button"
             whileTap={{ scale: 0.96 }}
             onClick={handleBuyIn60s}
-            className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-xs transition-colors cursor-pointer"
+            disabled={!activeFlower.inStock}
+            className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-xs transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Zap className="h-3.5 w-3.5" />
             <span>Buy in 60s</span>

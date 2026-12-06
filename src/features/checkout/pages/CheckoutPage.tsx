@@ -2,15 +2,19 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Check, ShoppingBag, ArrowRight } from 'lucide-react'
 import { useCart } from '@/features/cart/state/useCart'
-import type { DeliveryDetails, PaymentDetails } from '../types/checkout.types'
+import {
+  getDeliveryFee,
+  type DeliveryDetails,
+  type PaymentDetails,
+} from '../types/checkout.types'
 import { DeliveryStep } from '../components/DeliveryStep'
 import { PaymentStep } from '../components/PaymentStep'
 import { ReviewStep } from '../components/ReviewStep'
 import { Card } from '@/shared/ui/Card'
 import { Button } from '@/shared/ui/Button'
 import { EmptyState } from '@/shared/ui/EmptyState'
-import { SITE_CONFIG } from '@/shared/config/site.config'
 import { formatKsh } from '@/shared/utils/currency'
+import { usePricing } from '@/features/content/state/useSiteContent'
 
 type CheckoutStep = 'delivery' | 'payment' | 'review'
 
@@ -38,10 +42,11 @@ export function CheckoutPage() {
     specialInstructions: '',
   })
 
-  const deliveryFee =
-    deliveryDetails.fulfillmentType === 'address-delivery'
-      ? SITE_CONFIG.sameDayDeliveryFeeKsh
-      : 0
+  const { deliveryFeeKsh } = usePricing()
+  const deliveryFee = getDeliveryFee(
+    deliveryDetails.fulfillmentType,
+    deliveryFeeKsh,
+  )
   const grandTotal = summary.subtotal + deliveryFee
 
   const [paymentDetails, setPaymentDetails] = useState<PaymentDetails>({
@@ -177,5 +182,3 @@ export function CheckoutPage() {
     </div>
   )
 }
-
-export default CheckoutPage

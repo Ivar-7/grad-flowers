@@ -12,7 +12,7 @@ const FirebaseConfigSchema = z.object({
   measurementId: z.string().optional(),
 })
 
-export type FirebaseConfig = z.infer<typeof FirebaseConfigSchema>
+type FirebaseConfig = z.infer<typeof FirebaseConfigSchema>
 
 // Default fallback matching the provided project configuration
 const fallbackConfig: FirebaseConfig = {

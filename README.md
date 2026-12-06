@@ -1,73 +1,30 @@
-# React + TypeScript + Vite
+# Azuri Flowers
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Graduation bouquets for Kenyan ceremonies: browse designs, order in about a minute, pay with M-Pesa (PayHero), attach a QR voice or video message, and manage orders, agents and stock from a staff dashboard.
 
-Currently, two official plugins are available:
+React 19, Vite, TypeScript, Tailwind CSS v4, Firebase (Auth, Firestore, Storage, Cloud Functions).
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Getting started
 
-## React Compiler
+1. Copy `.env.example` to `.env` and fill in the public Firebase config.
+2. `npm install`
+3. `npm run dev`
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Scripts
 
-## Expanding the ESLint configuration
+| Script              | Purpose                              |
+| ------------------- | ------------------------------------ |
+| `npm run dev`       | Start the Vite dev server            |
+| `npm run build`     | Typecheck, then build for production |
+| `npm run typecheck` | Typecheck only                       |
+| `npm run lint`      | ESLint                               |
+| `npm run format`    | Prettier                             |
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+## Layout
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+- `src/app/`: providers, layouts and routes.
+- `src/features/<feature>/`: pages, components, state, api and types per feature (each has its own README).
+- `src/shared/`: UI primitives, Firebase setup, error handling, hooks and utilities.
+- `functions/`: Cloud Functions (see its README). Pricing, the product catalog and a few business rules live in `functions/src/app/` and are imported by the web app too, so both sides agree.
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
-
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
-
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+Project conventions are in `AGENTS.md`.

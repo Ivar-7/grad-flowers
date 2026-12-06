@@ -1,37 +1,32 @@
-import { SITE_CONFIG } from '@/shared/config/site.config'
+import { getSiteOrigin } from '@/shared/config/site.config'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { ReferralContext } from './referral.context'
+import { normalizeReferralCode } from './referral.api'
 
 const REFERRAL_STORAGE_KEY = 'grad_flowers_referrer_v1'
 
-function sanitizeReferrerCode(raw: string | null | undefined): string | null {
-  if (!raw) return null
-  const cleaned = raw
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9_-]/g, '')
-    .slice(0, 40)
-  return cleaned.length >= 2 ? cleaned : null
+function readReferrerFromUrl(): string | null {
+  const params = new URLSearchParams(window.location.search)
+  return normalizeReferralCode(
+    params.get('ref') ?? params.get('hunter') ?? params.get('seller'),
+  )
 }
 
 function getInitialReferrer(): string | null {
   if (typeof window === 'undefined') return null
   try {
-    const params = new URLSearchParams(window.location.search)
-    const fromQuery = sanitizeReferrerCode(
-      params.get('ref') ?? params.get('hunter') ?? params.get('seller'),
-    )
+    const fromQuery = readReferrerFromUrl()
     if (fromQuery) {
       localStorage.setItem(REFERRAL_STORAGE_KEY, fromQuery)
       return fromQuery
     }
-    return sanitizeReferrerCode(localStorage.getItem(REFERRAL_STORAGE_KEY))
+    return normalizeReferralCode(localStorage.getItem(REFERRAL_STORAGE_KEY))
   } catch {
     return null
   }
 }
 
-export interface ReferralProviderProps {
+interface ReferralProviderProps {
   children: ReactNode
 }
 
@@ -41,7 +36,7 @@ export function ReferralProvider({ children }: ReferralProviderProps) {
   )
 
   const setReferrer = useCallback((code: string | null) => {
-    const sanitized = sanitizeReferrerCode(code)
+    const sanitized = normalizeReferralCode(code)
     setReferrerState(sanitized)
     if (typeof window !== 'undefined') {
       try {
@@ -64,10 +59,7 @@ export function ReferralProvider({ children }: ReferralProviderProps) {
   useEffect(() => {
     if (typeof window === 'undefined') return
     const checkUrl = () => {
-      const params = new URLSearchParams(window.location.search)
-      const fromQuery = sanitizeReferrerCode(
-        params.get('ref') ?? params.get('hunter') ?? params.get('seller'),
-      )
+      const fromQuery = readReferrerFromUrl()
       if (fromQuery && fromQuery !== referrer) {
         setReferrer(fromQuery)
       }
@@ -77,13 +69,9 @@ export function ReferralProvider({ children }: ReferralProviderProps) {
   }, [referrer, setReferrer])
 
   const buildReferralLink = useCallback((code: string, path = '/') => {
-    const cleanCode = sanitizeReferrerCode(code) ?? 'hunter'
-    const origin =
-      typeof window !== 'undefined'
-        ? window.location.origin
-        : SITE_CONFIG.siteUrl
+    const cleanCode = normalizeReferralCode(code) ?? 'hunter'
     const normalizedPath = path.startsWith('/') ? path : `/${path}`
-    return `${origin}${normalizedPath}?ref=${encodeURIComponent(cleanCode)}`
+    return `${getSiteOrigin()}${normalizedPath}?ref=${encodeURIComponent(cleanCode)}`
   }, [])
 
   return (

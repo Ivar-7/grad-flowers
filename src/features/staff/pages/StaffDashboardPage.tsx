@@ -1,23 +1,15 @@
-import { DesignManager } from '../components/DesignManager'
-import {
-  formatFlowerRange,
-  getFlowerImageAlt,
-} from '@/features/flowers/api/flower-catalog'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import {
   Users,
   ShoppingBag,
   Inbox,
-  Flower2,
   QrCode,
   Copy,
   Check,
   Plus,
-  RefreshCw,
-  Upload,
   Trophy,
-  AlertCircle,
+  RefreshCw,
   Lock,
   Download,
   Banknote,
@@ -25,7 +17,7 @@ import {
 } from 'lucide-react'
 import { useAuth } from '@/features/auth/state/useAuth'
 import { useReferral } from '@/shared/referral/useReferral'
-import { SITE_CONFIG } from '@/shared/config/site.config'
+import { useBrand, usePricing } from '@/features/content/state/useSiteContent'
 import {
   fetchSellers,
   upsertSeller,
@@ -48,13 +40,6 @@ import {
   updateLeadStatusForStaff,
 } from '@/features/leads/api/leads.api'
 import type { LeadDoc, LeadStatus } from '@/features/leads/types/leads.types'
-import {
-  fetchFlowers,
-  syncOfficialMenuToFirestore,
-  upsertFlowerProduct,
-  uploadFlowerPhoto,
-} from '@/features/flowers/api/flowers.api'
-import type { Flower } from '@/features/flowers/types/flower.types'
 import { QrCodeDisplay } from '@/features/qr/components/QrCodeDisplay'
 import { Card } from '@/shared/ui/Card'
 import { Badge } from '@/shared/ui/Badge'
@@ -63,8 +48,10 @@ import { LoadingState } from '@/shared/ui/LoadingState'
 import { EmptyState } from '@/shared/ui/EmptyState'
 import { formatKsh } from '@/shared/utils/currency'
 import { normalizeError } from '@/shared/errors/error-normalizer'
+import { ErrorAlert } from '@/shared/ui/ErrorAlert'
+import { TextField } from '@/shared/ui/Field'
 
-type StaffTab = 'hunters' | 'orders' | 'leads' | 'menu'
+type StaffTab = 'hunters' | 'orders' | 'leads'
 
 export function StaffDashboardPage() {
   const {
@@ -74,12 +61,13 @@ export function StaffDashboardPage() {
     isLoading: isAuthLoading,
   } = useAuth()
   const { buildReferralLink } = useReferral()
+  const { commissionPerOrderKsh } = usePricing()
+  const brand = useBrand()
 
   const [activeTab, setActiveTab] = useState<StaffTab>('hunters')
   const [sellers, setSellers] = useState<SellerRecord[]>([])
   const [orders, setOrders] = useState<Order[]>([])
   const [leads, setLeads] = useState<LeadDoc[]>([])
-  const [flowers, setFlowers] = useState<Flower[]>([])
   const [isLoading, setIsLoading] = useState<boolean>(false)
   const [hasLoaded, setHasLoaded] = useState<boolean>(false)
   const [bannerMsg, setBannerMsg] = useState<string | null>(null)
@@ -97,10 +85,9 @@ export function StaffDashboardPage() {
   const [sellerStock, setSellerStock] = useState('30')
   const [sellerManualSold, setSellerManualSold] = useState('0')
   const [sellerCommission, setSellerCommission] = useState(
-    String(SITE_CONFIG.referralCommissionPerOrderKsh),
+    String(commissionPerOrderKsh),
   )
   const [isSavingSeller, setIsSavingSeller] = useState(false)
-  const [isSyncingMenu, setIsSyncingMenu] = useState(false)
 
   useEffect(() => {
     if (isAuthLoading || !isAuthenticated || !isStaffOrAdmin) return
@@ -108,15 +95,13 @@ export function StaffDashboardPage() {
     let isMounted = true
 
     Promise.all([
-      fetchSellers(),
-      fetchFlowers('all'),
+      fetchSellers(commissionPerOrderKsh),
       fetchAllOrdersForStaff(),
       fetchAllLeadsForStaff(),
     ])
-      .then(([sellersData, flowersData, ordersData, leadsData]) => {
+      .then(([sellersData, ordersData, leadsData]) => {
         if (!isMounted) return
         setSellers(sellersData)
-        setFlowers(flowersData)
         setOrders(ordersData)
         setLeads(leadsData)
         setErrorMsg(null)
@@ -131,21 +116,19 @@ export function StaffDashboardPage() {
     return () => {
       isMounted = false
     }
-  }, [isAuthLoading, isAuthenticated, isStaffOrAdmin])
+  }, [isAuthLoading, isAuthenticated, isStaffOrAdmin, commissionPerOrderKsh])
 
   const loadDashboardData = useCallback(() => {
     if (!isAuthenticated || !isStaffOrAdmin) return
     setIsLoading(true)
     setErrorMsg(null)
     Promise.all([
-      fetchSellers(),
-      fetchFlowers('all'),
+      fetchSellers(commissionPerOrderKsh),
       fetchAllOrdersForStaff(),
       fetchAllLeadsForStaff(),
     ])
-      .then(([sellersData, flowersData, ordersData, leadsData]) => {
+      .then(([sellersData, ordersData, leadsData]) => {
         setSellers(sellersData)
-        setFlowers(flowersData)
         setOrders(ordersData)
         setLeads(leadsData)
         setIsLoading(false)
@@ -154,9 +137,14 @@ export function StaffDashboardPage() {
         setErrorMsg(normalizeError(err).userMessage)
         setIsLoading(false)
       })
-  }, [isAuthenticated, isStaffOrAdmin])
+  }, [isAuthenticated, isStaffOrAdmin, commissionPerOrderKsh])
 
-  const leaderboard = computeSellerLeaderboard(sellers, orders, leads)
+  const leaderboard = computeSellerLeaderboard(
+    sellers,
+    orders,
+    leads,
+    commissionPerOrderKsh,
+  )
 
   const handleCopyRefLink = (code: string) => {
     const link = buildReferralLink(code)
@@ -179,7 +167,7 @@ export function StaffDashboardPage() {
         allocatedStock: Number(sellerStock) || 0,
         manualSoldCount: Number(sellerManualSold) || 0,
         commissionPerOrderKsh:
-          Number(sellerCommission) || SITE_CONFIG.referralCommissionPerOrderKsh,
+          Number(sellerCommission) || commissionPerOrderKsh,
         available: true,
       })
       setSellers((prev) => [
@@ -272,58 +260,6 @@ export function StaffDashboardPage() {
     }
   }
 
-  const handleSyncOfficialMenu = async () => {
-    setErrorMsg(null)
-    setBannerMsg(null)
-    setIsSyncingMenu(true)
-    try {
-      const synced = await syncOfficialMenuToFirestore()
-      setFlowers(synced)
-      setBannerMsg('Synced bouquet menu & sample photos to Firestore.')
-    } catch (err) {
-      setErrorMsg(
-        normalizeError(
-          err,
-          'Admin role in Firestore users/{uid} is required to write catalog products.',
-        ).userMessage,
-      )
-    } finally {
-      setIsSyncingMenu(false)
-    }
-  }
-
-  const handleToggleStock = async (flower: Flower) => {
-    setErrorMsg(null)
-    try {
-      const updated = await upsertFlowerProduct({
-        ...flower,
-        inStock: !flower.inStock,
-      })
-      setFlowers((prev) => prev.map((f) => (f.id === updated.id ? updated : f)))
-      setBannerMsg(
-        `${updated.name} marked as ${updated.inStock ? 'In Stock (Same-Day)' : 'Out of Stock (2–4 Days)'}.`,
-      )
-    } catch (err) {
-      setErrorMsg(normalizeError(err).userMessage)
-    }
-  }
-
-  const handlePhotoUpload = async (flower: Flower, file: File | undefined) => {
-    if (!file) return
-    setErrorMsg(null)
-    try {
-      const url = await uploadFlowerPhoto(flower.id, file)
-      const updated = await upsertFlowerProduct({
-        ...flower,
-        imageUrl: url,
-      })
-      setFlowers((prev) => prev.map((f) => (f.id === updated.id ? updated : f)))
-      setBannerMsg(`Updated photo for ${flower.name}.`)
-    } catch (err) {
-      setErrorMsg(normalizeError(err).userMessage)
-    }
-  }
-
   // Strict Staff Login Gate — never expose staff tools or data to unauthenticated / non-staff visitors
   if (isAuthLoading) {
     return <LoadingState message="Checking staff access..." fullPage />
@@ -343,7 +279,7 @@ export function StaffDashboardPage() {
             <p className="text-sm text-neutral-600 dark:text-neutral-400">
               {isAuthenticated
                 ? `Your account (${user?.email}) does not have staff or admin access. Ask an administrator to assign your role.`
-                : `Sign in with a ${SITE_CONFIG.brandName} staff or admin account to manage agents, orders, payouts, and stock.`}
+                : `Sign in with a ${brand.name} staff or admin account to manage agents, orders and payouts.`}
             </p>
           </div>
           <div className="flex justify-center gap-3 pt-2">
@@ -375,7 +311,7 @@ export function StaffDashboardPage() {
           <div className="flex items-center gap-2 mb-2">
             <Badge variant="purple" className="gap-1">
               <Trophy className="h-3.5 w-3.5 text-amber-400" />
-              <span>{SITE_CONFIG.brandName} Staff Portal</span>
+              <span>{brand.name} Staff Portal</span>
             </Badge>
             {user && (
               <Badge variant="success" className="text-xs uppercase">
@@ -425,12 +361,7 @@ export function StaffDashboardPage() {
         </div>
       )}
 
-      {errorMsg && (
-        <div className="p-3.5 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/50 text-xs text-red-700 dark:text-red-300 flex items-center gap-2">
-          <AlertCircle className="h-4 w-4 shrink-0" />
-          <span>{errorMsg}</span>
-        </div>
-      )}
+      {errorMsg && <ErrorAlert message={errorMsg} />}
 
       {/* Navigation Tabs */}
       <div className="flex items-center gap-2 overflow-x-auto pb-1 border-b border-neutral-200 dark:border-neutral-800">
@@ -449,11 +380,6 @@ export function StaffDashboardPage() {
             id: 'leads' as const,
             label: `Leads Inbox (${leads.length})`,
             icon: Inbox,
-          },
-          {
-            id: 'menu' as const,
-            label: `Bouquets & Stock (${flowers.length})`,
-            icon: Flower2,
           },
         ].map((tab) => {
           const Icon = tab.icon
@@ -507,7 +433,7 @@ export function StaffDashboardPage() {
                           setSellerName('Petti')
                           setSellerCode('petti')
                           setSellerCommission(
-                            String(SITE_CONFIG.referralCommissionPerOrderKsh),
+                            String(commissionPerOrderKsh),
                           )
                         }}
                       >
@@ -675,139 +601,88 @@ export function StaffDashboardPage() {
               </p>
 
               <form onSubmit={handleSaveSeller} className="space-y-3">
-                <div>
-                  <label
-                    htmlFor="seller-name"
-                    className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1"
-                  >
-                    Agent Full Name *
-                  </label>
-                  <input
-                    id="seller-name"
-                    type="text"
-                    required
-                    value={sellerName}
-                    onChange={(e) => {
-                      setSellerName(e.target.value)
-                      if (!sellerCode) {
-                        setSellerCode(
-                          e.target.value
-                            .trim()
-                            .split(/\s+/)[0]
-                            ?.toLowerCase()
-                            .replace(/[^a-z0-9]/g, '') ?? '',
-                        )
-                      }
-                    }}
-                    placeholder="e.g. Petti"
-                    className="w-full px-3 py-2 text-xs rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900"
-                  />
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="seller-code"
-                    className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1"
-                  >
-                    Referral Code (?ref=code) *
-                  </label>
-                  <input
-                    id="seller-code"
-                    type="text"
-                    required
-                    value={sellerCode}
-                    onChange={(e) =>
-                      setSellerCode(e.target.value.toLowerCase())
+                <TextField
+                  id="seller-name"
+                  label="Agent Full Name *"
+                  className="px-3 text-xs"
+                  type="text"
+                  required
+                  value={sellerName}
+                  onChange={(e) => {
+                    setSellerName(e.target.value)
+                    if (!sellerCode) {
+                      setSellerCode(
+                        e.target.value
+                          .trim()
+                          .split(/\s+/)[0]
+                          ?.toLowerCase()
+                          .replace(/[^a-z0-9]/g, '') ?? '',
+                      )
                     }
-                    placeholder="e.g. petti"
-                    className="w-full px-3 py-2 text-xs font-mono rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900"
-                  />
-                </div>
+                  }}
+                  placeholder="e.g. Petti"
+                />
 
-                <div>
-                  <label
-                    htmlFor="seller-phone"
-                    className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1"
-                  >
-                    Phone Number (07...) *
-                  </label>
-                  <input
-                    id="seller-phone"
-                    type="tel"
-                    required
-                    value={sellerPhone}
-                    onChange={(e) => setSellerPhone(e.target.value)}
-                    placeholder="0712345678"
-                    className="w-full px-3 py-2 text-xs rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900"
-                  />
-                </div>
+                <TextField
+                  id="seller-code"
+                  label="Referral Code (?ref=code) *"
+                  className="px-3 text-xs font-mono"
+                  type="text"
+                  required
+                  value={sellerCode}
+                  onChange={(e) => setSellerCode(e.target.value.toLowerCase())}
+                  placeholder="e.g. petti"
+                />
 
-                <div>
-                  <label
-                    htmlFor="seller-station"
-                    className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1"
-                  >
-                    Assigned Campus / Area *
-                  </label>
-                  <input
-                    id="seller-station"
-                    type="text"
-                    required
-                    value={sellerStation}
-                    onChange={(e) => setSellerStation(e.target.value)}
-                    className="w-full px-3 py-2 text-xs rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900"
-                  />
-                </div>
+                <TextField
+                  id="seller-phone"
+                  label="Phone Number (07...) *"
+                  className="px-3 text-xs"
+                  type="tel"
+                  required
+                  value={sellerPhone}
+                  onChange={(e) => setSellerPhone(e.target.value)}
+                  placeholder="0712345678"
+                />
+
+                <TextField
+                  id="seller-station"
+                  label="Assigned Campus / Area *"
+                  className="px-3 text-xs"
+                  type="text"
+                  required
+                  value={sellerStation}
+                  onChange={(e) => setSellerStation(e.target.value)}
+                />
 
                 <div className="grid grid-cols-3 gap-2">
-                  <div>
-                    <label
-                      htmlFor="seller-commission"
-                      className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1"
-                    >
-                      KSh / Order
-                    </label>
-                    <input
-                      id="seller-commission"
-                      type="number"
-                      min={0}
-                      value={sellerCommission}
-                      onChange={(e) => setSellerCommission(e.target.value)}
-                      className="w-full px-2.5 py-2 text-xs rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900"
-                    />
-                  </div>
-                  <div>
-                    <label
-                      htmlFor="seller-stock"
-                      className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1"
-                    >
-                      Stock
-                    </label>
-                    <input
-                      id="seller-stock"
-                      type="number"
-                      min={0}
-                      value={sellerStock}
-                      onChange={(e) => setSellerStock(e.target.value)}
-                      className="w-full px-2.5 py-2 text-xs rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900"
-                    />
-                  </div>
-                  <div>
-                    <label
-                      htmlFor="seller-manual-sold"
-                      className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1"
-                    >
-                      Walk-Up
-                    </label>
-                    <input
-                      id="seller-manual-sold"
-                      type="number"
-                      min={0}
-                      value={sellerManualSold}
-                      onChange={(e) => setSellerManualSold(e.target.value)}
-                      className="w-full px-2.5 py-2 text-xs rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900"
-                    />
-                  </div>
+                  <TextField
+                    id="seller-commission"
+                    label="KSh / Order"
+                    className="px-2.5 text-xs"
+                    type="number"
+                    min={0}
+                    value={sellerCommission}
+                    onChange={(e) => setSellerCommission(e.target.value)}
+                  />
+                  <TextField
+                    id="seller-stock"
+                    label="Stock"
+                    className="px-2.5 text-xs"
+                    type="number"
+                    min={0}
+                    value={sellerStock}
+                    onChange={(e) => setSellerStock(e.target.value)}
+                  />
+                  <TextField
+                    id="seller-manual-sold"
+                    label="Walk-Up"
+                    className="px-2.5 text-xs"
+                    type="number"
+                    min={0}
+                    value={sellerManualSold}
+                    onChange={(e) => setSellerManualSold(e.target.value)}
+                  />
                 </div>
 
                 <Button
@@ -993,94 +868,6 @@ export function StaffDashboardPage() {
           )}
         </div>
       )}
-
-      {/* TAB 4: BOUQUETS & STOCK MANAGER */}
-      {activeTab === 'menu' && (
-        <div className="space-y-6">
-          <DesignManager />
-          <Card className="p-6 border-neutral-200 dark:border-neutral-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <h3 className="text-base font-extrabold text-neutral-900 dark:text-white">
-                Bouquet Catalog &amp; Stock Availability
-              </h3>
-              <p className="text-xs text-neutral-500">
-                Toggle stock availability: In Stock bouquets route to same-day
-                delivery; Sold Out bouquets route to 2–4 day sourcing.
-              </p>
-            </div>
-            <Button
-              variant="primary"
-              size="sm"
-              isLoading={isSyncingMenu}
-              onClick={handleSyncOfficialMenu}
-              leftIcon={<RefreshCw className="h-4 w-4" />}
-            >
-              Sync Bouquet Catalog to Firestore
-            </Button>
-          </Card>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {flowers.map((flower) => (
-              <Card
-                key={flower.id}
-                className="p-5 border-neutral-200 dark:border-neutral-800 flex flex-col justify-between gap-4"
-              >
-                <div>
-                  <div className="relative aspect-4/3 w-full overflow-hidden rounded-xl bg-neutral-100 dark:bg-neutral-800 mb-3">
-                    <img
-                      src={flower.imageUrl}
-                      alt={getFlowerImageAlt(flower)}
-                      className="h-full w-full object-cover"
-                    />
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <h4 className="text-base font-extrabold text-neutral-900 dark:text-white">
-                      {flower.name}
-                    </h4>
-                    <span className="text-sm font-extrabold text-rose-600 dark:text-rose-400">
-                      {formatFlowerRange(flower)}
-                    </span>
-                  </div>
-                  <p className="text-xs font-semibold text-neutral-600 dark:text-neutral-300 mt-0.5">
-                    {flower.whatsInIt}
-                  </p>
-                </div>
-
-                <div className="flex items-center justify-between gap-2 pt-3 border-t border-neutral-100 dark:border-neutral-800">
-                  <button
-                    type="button"
-                    onClick={() => handleToggleStock(flower)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer ${
-                      flower.inStock
-                        ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'
-                        : 'border-amber-200 bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300'
-                    }`}
-                  >
-                    {flower.inStock
-                      ? 'In Stock (Same-Day)'
-                      : '2–4 Days Sourcing'}
-                  </button>
-
-                  <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-neutral-200 dark:border-neutral-700 text-xs font-semibold text-neutral-700 dark:text-neutral-200 hover:bg-neutral-50 cursor-pointer">
-                    <Upload className="h-3.5 w-3.5" />
-                    <span>Upload Photo</span>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      onChange={(e) =>
-                        handlePhotoUpload(flower, e.target.files?.[0])
-                      }
-                      className="hidden"
-                    />
-                  </label>
-                </div>
-              </Card>
-            ))}
-          </div>
-        </div>
-      )}
     </div>
   )
 }
-
-export default StaffDashboardPage

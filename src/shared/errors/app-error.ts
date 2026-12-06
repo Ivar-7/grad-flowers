@@ -1,6 +1,6 @@
-export type ErrorSeverity = 'info' | 'warning' | 'error' | 'fatal'
+type ErrorSeverity = 'info' | 'warning' | 'error' | 'fatal'
 
-export interface AppErrorOptions {
+interface AppErrorOptions {
   code: string
   userMessage: string
   technicalMessage?: string

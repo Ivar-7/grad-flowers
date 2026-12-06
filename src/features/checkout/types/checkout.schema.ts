@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { normalizeKenyanPhone } from '@/shared/config/business-rules'
 
 export const FulfillmentTypeSchema = z.enum([
   'event-pickup',
@@ -11,20 +12,6 @@ export const CeremonyTimeSlotSchema = z.enum([
   'afternoon-ceremony',
   'evening-banquet',
 ])
-
-export function normalizeKenyanPhone(raw: string): string {
-  const digits = raw.replace(/\D/g, '')
-  if (digits.startsWith('254') && digits.length === 12) {
-    return `0${digits.slice(3)}`
-  }
-  if (
-    digits.length === 9 &&
-    (digits.startsWith('7') || digits.startsWith('1'))
-  ) {
-    return `0${digits}`
-  }
-  return digits
-}
 
 export const DeliveryDetailsSchema = z.object({
   fulfillmentType: FulfillmentTypeSchema.default('event-pickup'),

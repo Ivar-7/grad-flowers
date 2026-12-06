@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'motion/react'
 import {
@@ -11,72 +11,66 @@ import {
   User,
   Mail,
   Check,
-  AlertCircle,
   CheckCircle2,
   Calendar,
   GraduationCap,
   Truck,
-  Tag,
   Sparkles,
   Plus,
 } from 'lucide-react'
 import { useCart } from '@/features/cart/state/useCart'
-import { useAuth } from '@/features/auth/state/useAuth'
 import { useReferral } from '@/shared/referral/useReferral'
-import { validateReferralCode } from '@/shared/referral/referral.api'
+import { ReferralCodeBox } from '@/shared/referral/ReferralCodeBox'
 import {
-  SEEDED_FLOWERS,
   formatFlowerRange,
   getFlowerImageAlt,
 } from '@/features/flowers/api/flower-catalog'
 import { getProductDesigns } from '@/features/flowers/api/designs.api'
-import { useDesigns } from '@/features/flowers/state/useDesigns'
-import { useFlowers } from '@/features/flowers/state/useFlowers'
+import { useCatalog } from '@/features/flowers/state/useCatalog'
 import { DesignGallery } from '@/features/flowers/components/DesignGallery'
-import { designCartItem } from '@/features/cart/state/designCartItem'
-import type { QuickOrderOptions } from '@/features/cart/types/cart.types'
 import {
-  getUpcomingGraduations,
+  designCartItem,
+  smallerBouquetSuggestions,
+} from '@/features/cart/state/designCartItem'
+import {
+  MAX_ITEM_QUANTITY,
+  type QuickOrderOptions,
+} from '@/features/cart/types/cart.types'
+import {
+  useCurrentGraduations,
   useUpcomingGraduations,
 } from '@/features/home/state/useUpcomingGraduations'
-import { logError } from '@/shared/errors/error-logger'
 import { QrMessageRecorder } from '@/features/qr/components/QrMessageRecorder'
 import { SITE_CONFIG } from '@/shared/config/site.config'
 import {
+  CEREMONY_TIME_SLOTS,
+  CEREMONY_TIME_SLOT_IDS,
+  getDeliveryFee,
   type CeremonyTimeSlot,
   type FulfillmentType,
-  type Order,
 } from '../types/checkout.types'
-import {
-  DeliveryDetailsSchema,
-  normalizeKenyanPhone,
-} from '../types/checkout.schema'
-import { createOrder, saveSessionReceipt } from '../api/orders.api'
-import { usePayheroCheckout } from '../state/usePayheroCheckout'
+import { DeliveryDetailsSchema } from '../types/checkout.schema'
+import { useOrderPayment } from '../state/useOrderPayment'
+import { PaymentAwaitingBanner, PendingOrderLink } from './PaymentFeedback'
 import { Button } from '@/shared/ui/Button'
 import { Badge } from '@/shared/ui/Badge'
+import { ErrorAlert } from '@/shared/ui/ErrorAlert'
+import { Field, TextField, inputClass } from '@/shared/ui/Field'
+import { QuantityStepper } from '@/shared/ui/QuantityStepper'
+import { ToggleSwitch } from '@/shared/ui/ToggleSwitch'
+import { choiceCardClass } from '@/shared/ui/choiceCard'
+import { cn } from '@/shared/utils/cn'
 import { formatKsh } from '@/shared/utils/currency'
+import {
+  formatCeremonyDate,
+  getTodayDate,
+  getTomorrowDate,
+} from '@/shared/utils/date'
 import { normalizeError } from '@/shared/errors/error-normalizer'
+import { useBrand, usePricing } from '@/features/content/state/useSiteContent'
 
-function getTodayDate(): string {
-  return new Date().toISOString().split('T')[0] ?? ''
-}
-
-function getDefaultDate(): string {
-  const d = new Date()
-  d.setDate(d.getDate() + 1)
-  return d.toISOString().split('T')[0] ?? ''
-}
-
-function formatCeremonyDate(isoDate: string): string {
-  const parsed = new Date(`${isoDate}T00:00:00`)
-  if (Number.isNaN(parsed.getTime())) return isoDate
-  return parsed.toLocaleDateString('en-KE', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  })
-}
+const stepHeadingClass =
+  'block text-xs font-bold uppercase tracking-wider text-neutral-700 dark:text-neutral-300'
 
 export function QuickOrderModal() {
   const { quickOrder, closeQuickOrder } = useCart()
@@ -102,10 +96,13 @@ function QuickOrderModalDialog({
   initialOptions,
   onClose: closeQuickOrder,
 }: QuickOrderModalDialogProps) {
-  const { user } = useAuth()
-  const { referrer, setReferrer, clearReferrer } = useReferral()
+  const { referrer } = useReferral()
   const navigate = useNavigate()
-  const checkout = usePayheroCheckout()
+  const openOrder = (orderId: string) => {
+    closeQuickOrder()
+    navigate(`/order-success/${orderId}`)
+  }
+  const payment = useOrderPayment(openOrder)
 
   const [selectedProductId, setSelectedProductId] = useState<string>(
     initialOptions.flowerId || 'classic',
@@ -118,9 +115,11 @@ function QuickOrderModalDialog({
   const [cardMessage, setCardMessage] = useState(
     initialOptions.cardMessage ?? '',
   )
-  const catalog = useFlowers()
-  const designCatalog = useDesigns()
+  const catalog = useCatalog()
   const stations = useUpcomingGraduations()
+  const currentGraduations = useCurrentGraduations()
+  const pricing = usePricing()
+  const brand = useBrand()
   const [selectedRibbon, setSelectedRibbon] = useState<string>(
     initialOptions.schoolColor ?? '',
   )
@@ -135,7 +134,7 @@ function QuickOrderModalDialog({
   const [deliveryAddress, setDeliveryAddress] = useState<string>('')
   const [timeSlot, setTimeSlot] = useState<CeremonyTimeSlot>('morning-ceremony')
   const [deliveryDate, setDeliveryDate] = useState<string>(
-    initialOptions.date || getDefaultDate(),
+    initialOptions.date || getTomorrowDate(),
   )
   const [recipientName, setRecipientName] = useState<string>('')
   const [graduandName, setGraduandName] = useState(
@@ -145,43 +144,33 @@ function QuickOrderModalDialog({
   )
   const [recipientEmail, setRecipientEmail] = useState<string>('')
   const [mpesaPhone, setMpesaPhone] = useState<string>('')
-  const [refInput, setRefInput] = useState<string>(referrer ?? '')
-  const [refStatus, setRefStatus] = useState<
-    'idle' | 'checking' | 'valid' | 'invalid'
-  >(referrer ? 'valid' : 'idle')
   const [showQrRecorder, setShowQrRecorder] = useState<boolean>(false)
   const [qrMessageId, setQrMessageId] = useState(initialOptions.qrMessageId)
   const [formError, setFormError] = useState<string | null>(null)
-  const [pendingOrder, setPendingOrder] = useState<Order | null>(null)
-  const [isSubmitting, setIsSubmitting] = useState(false)
-  const submitting = useRef(false)
-  const pendingOrderRef = useRef<Order | null>(null)
-  const pendingInput = useRef<string | null>(null)
 
-  const products = catalog.isLoading ? SEEDED_FLOWERS : catalog.flowers
+  const products = catalog.products
   const selectedProduct =
     products.find((product) => product.id === selectedProductId) ??
-    SEEDED_FLOWERS.find((product) => product.id === 'classic')!
-  const designs = getProductDesigns(designCatalog.designs, selectedProduct.id)
+    products.find((product) => product.id === 'classic') ??
+    products[0]!
+  const designs = getProductDesigns(
+    catalog.designs,
+    selectedProduct.id,
+    pricing.ranges,
+  )
   const selectedDesign =
     designs.find((design) => design.id === selectedDesignId) ?? designs[0]
 
-  const smallerSuggestions = products
-    .filter(
-      (flower) =>
-        ['mini', 'mini-candy', 'single'].includes(flower.id) &&
-        flower.id !== selectedProduct.id,
-    )
-    .flatMap((flower) =>
-      getProductDesigns(designCatalog.designs, flower.id)
-        .slice(0, 1)
-        .map((design) => ({
-          ...designCartItem(flower, design, 1),
-          id: `${flower.id}-${design.id}`,
-          totalPrice: design.price,
-        })),
-    )
-    .slice(0, 2)
+  const smallerSuggestions = smallerBouquetSuggestions(
+    products,
+    catalog.designs,
+    [selectedProduct.id],
+    pricing.ranges,
+  ).map((item) => ({
+    ...item,
+    id: `${item.flowerId}-${item.designId}`,
+    totalPrice: item.unitPrice,
+  }))
   const extraProducts = smallerSuggestions.filter((suggestion) =>
     extraBouquetIds.includes(suggestion.id),
   )
@@ -196,7 +185,10 @@ function QuickOrderModalDialog({
   const activeStation =
     stations.find((station) => station.id === stationId) ?? stations[0]
   const isDelivery = fulfillmentType === 'address-delivery' || !activeStation
-  const deliveryFee = isDelivery ? SITE_CONFIG.sameDayDeliveryFeeKsh : 0
+  const deliveryFee = getDeliveryFee(
+    isDelivery ? 'address-delivery' : 'event-pickup',
+    pricing.deliveryFeeKsh,
+  )
   const extrasTotal = extraProducts.reduce(
     (sum, product) => sum + product.unitPrice,
     0,
@@ -204,23 +196,8 @@ function QuickOrderModalDialog({
   const subtotalAmount = (selectedDesign?.price ?? 0) * quantity + extrasTotal
   const totalAmount = subtotalAmount + deliveryFee
 
-  const isBusy =
-    isSubmitting ||
-    checkout.phase === 'initiating' ||
-    checkout.phase === 'awaiting'
-  const combinedError = formError ?? checkout.errorMessage
-
-  useEffect(() => {
-    if (checkout.phase !== 'paid' || !pendingOrderRef.current) return
-    const confirmedOrder: Order = {
-      ...pendingOrderRef.current,
-      status: 'confirmed',
-    }
-    saveSessionReceipt(confirmedOrder)
-    const id = confirmedOrder.id
-    closeQuickOrder()
-    navigate(`/order-success/${id}`)
-  }, [checkout.phase, closeQuickOrder, navigate])
+  const combinedError = formError ?? payment.errorMessage
+  const pendingOrderId = payment.pendingOrder?.id
 
   const handleToggleCandy = () => {
     const next = candyUpgradeTarget ?? candyBaseProduct
@@ -228,43 +205,28 @@ function QuickOrderModalDialog({
   }
 
   const handleToggleExtra = (id: string) => {
-    pendingOrderRef.current = null
-    setPendingOrder(null)
+    payment.discardPendingOrder()
     setExtraBouquetIds((prev) =>
       prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
     )
   }
 
-  const handleApplyRef = async () => {
-    const trimmed = refInput.trim()
-    if (!trimmed) {
-      clearReferrer()
-      setRefStatus('idle')
-      return
-    }
-    setRefStatus('checking')
-    const result = await validateReferralCode(trimmed)
-    if (result.valid && result.code) {
-      setReferrer(result.code)
-      setRefInput(result.code)
-      setRefStatus('valid')
-    } else {
-      clearReferrer()
-      setRefStatus('invalid')
-    }
-  }
-
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
     setFormError(null)
-    if (submitting.current || isBusy) return
-    if (!selectedDesign || designCatalog.error || catalog.isLoading) {
+    if (payment.isBusy) return
+    if (
+      !selectedDesign ||
+      !selectedProduct.inStock ||
+      catalog.error ||
+      catalog.isLoading
+    ) {
       setFormError('Choose a bouquet design to continue.')
       return
     }
     if (
       !isDelivery &&
-      !getUpcomingGraduations().some(
+      !currentGraduations().some(
         (station) => station.id === activeStation.id,
       )
     ) {
@@ -274,101 +236,53 @@ function QuickOrderModalDialog({
       return
     }
 
-    const cleanName = recipientName.trim()
-    if (cleanName.length < 2) {
-      setFormError('Please enter your name.')
+    const parsed = DeliveryDetailsSchema.safeParse({
+      fulfillmentType: isDelivery ? 'address-delivery' : 'event-pickup',
+      recipientName,
+      graduandName: graduandName.trim() || undefined,
+      recipientEmail: recipientEmail.trim().toLowerCase(),
+      recipientPhone: mpesaPhone,
+      campusOrVenue: isDelivery ? deliveryArea : activeStation.campus,
+      venueAddress: isDelivery ? deliveryAddress : activeStation.stationName,
+      deliveryDate: isDelivery
+        ? deliveryDate
+        : activeStation.nextGraduationDate,
+      ceremonyTimeSlot: timeSlot,
+    })
+    if (!parsed.success) {
+      setFormError(normalizeError(parsed.error).userMessage)
       return
     }
+    const delivery = parsed.data
 
-    const cleanEmail = recipientEmail.trim().toLowerCase()
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-      setFormError('Please enter a valid email address.')
-      return
+    const mainItem = {
+      ...designCartItem(selectedProduct, selectedDesign, quantity),
+      id: 'main',
+      totalPrice: selectedDesign.price * quantity,
+      graduandTag: graduandName.trim() || 'Hongera!',
+      cardMessage: selectedProduct.includesQrCard
+        ? undefined
+        : cardMessage.trim() || undefined,
+      qrMessageId: selectedProduct.includesQrCard ? qrMessageId : undefined,
+      ribbonColor: SITE_CONFIG.ribbonSelectionEnabled
+        ? selectedRibbon || undefined
+        : undefined,
     }
 
-    const cleanPhone = normalizeKenyanPhone(mpesaPhone)
-    if (!/^(07|01)\d{8}$/.test(cleanPhone)) {
-      setFormError('Enter a valid Kenyan M-Pesa number, e.g. 0712345678.')
-      return
-    }
-
-    if (
-      isDelivery &&
-      (deliveryArea.trim().length < 2 || deliveryAddress.trim().length < 3)
-    ) {
-      setFormError(
-        'Please enter your delivery area and street/building address.',
-      )
-      return
-    }
-
-    submitting.current = true
-    setIsSubmitting(true)
-    try {
-      const delivery = DeliveryDetailsSchema.parse({
-        fulfillmentType: isDelivery ? 'address-delivery' : 'event-pickup',
-        recipientName: cleanName,
-        graduandName: graduandName.trim() || undefined,
-        recipientEmail: cleanEmail,
-        recipientPhone: cleanPhone,
-        campusOrVenue: isDelivery ? deliveryArea.trim() : activeStation.campus,
-        venueAddress: isDelivery
-          ? deliveryAddress.trim()
-          : activeStation.stationName,
-        deliveryDate: isDelivery
-          ? deliveryDate
-          : activeStation.nextGraduationDate,
-        ceremonyTimeSlot: timeSlot,
-      })
-      const mainItem = {
-        ...designCartItem(selectedProduct, selectedDesign, quantity),
-        id: 'main',
-        totalPrice: selectedDesign.price * quantity,
-        graduandTag: graduandName.trim() || 'Hongera!',
-        cardMessage: selectedProduct.includesQrCard
-          ? undefined
-          : cardMessage.trim() || undefined,
-        qrMessageId: selectedProduct.includesQrCard ? qrMessageId : undefined,
-        ribbonColor: SITE_CONFIG.ribbonSelectionEnabled
-          ? selectedRibbon || undefined
-          : undefined,
-      }
-      const input = {
-        userId: user?.uid ?? null,
-        userEmail: cleanEmail,
-        referrer,
+    await payment.submit({
+      draft: {
+        userEmail: delivery.recipientEmail,
         qrMessageId: mainItem.qrMessageId,
         items: [mainItem, ...extraProducts],
         summary: { subtotal: subtotalAmount, deliveryFee, total: totalAmount },
         delivery,
-        paymentMethod: 'mpesa' as const,
-      }
-      const fingerprint = JSON.stringify(input)
-      if (!pendingOrderRef.current || pendingInput.current !== fingerprint) {
-        const created = await createOrder(input)
-        pendingInput.current = fingerprint
-        pendingOrderRef.current = created
-        setPendingOrder(created)
-      }
-
-      await checkout.start({
-        amount: totalAmount,
-        phoneNumber: cleanPhone,
-        description: `${SITE_CONFIG.brandName} ${selectedProduct.name} (${pendingOrderRef.current.id})`,
-        orderId: pendingOrderRef.current.id,
-        userId: user ? user.uid : null,
-      })
-    } catch (err) {
-      const normalized = normalizeError(
-        err,
-        'Could not save your order. Please try again.',
-      )
-      logError(normalized, { feature: 'checkout', action: 'quickOrder' })
-      setFormError(normalized.userMessage)
-    } finally {
-      submitting.current = false
-      setIsSubmitting(false)
-    }
+      },
+      phoneNumber: delivery.recipientPhone,
+      describe: (orderId) =>
+        `${brand.name} ${selectedProduct.name} (${orderId})`,
+      failureMessage: 'Could not save your order. Please try again.',
+      action: 'quickOrder',
+    })
   }
 
   return (
@@ -430,35 +344,24 @@ function QuickOrderModalDialog({
 
         <form onSubmit={handleSubmit} className="p-6 space-y-6">
           {combinedError && (
-            <div
-              role="alert"
-              className="p-3.5 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/40 text-red-700 dark:text-red-300 text-xs flex items-center justify-between gap-2"
-            >
-              <div className="flex items-center gap-2">
-                <AlertCircle className="h-4 w-4 shrink-0" />
-                <span>{combinedError}</span>
-              </div>
-              {pendingOrder && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    const id = pendingOrder.id
-                    closeQuickOrder()
-                    navigate(`/order-success/${id}`)
-                  }}
-                  className="shrink-0 font-bold underline cursor-pointer"
-                >
-                  View Order Pass →
-                </button>
-              )}
-            </div>
+            <ErrorAlert
+              message={combinedError}
+              action={
+                pendingOrderId && (
+                  <PendingOrderLink
+                    label="View Order Pass"
+                    onOpen={() => openOrder(pendingOrderId)}
+                  />
+                )
+              }
+            />
           )}
 
           {/* Step 1: Pick Bouquet with Real Sample Photos */}
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-neutral-700 dark:text-neutral-300 mb-2.5">
+            <span className={cn(stepHeadingClass, 'mb-2.5')}>
               1. Pick Your Bouquet
-            </label>
+            </span>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
               {products.map((prod) => {
                 const isSelected = prod.id === selectedProduct.id
@@ -466,20 +369,22 @@ function QuickOrderModalDialog({
                   <button
                     key={prod.id}
                     type="button"
+                    disabled={!prod.inStock}
                     onClick={() => {
-                      pendingOrderRef.current = null
-                      setPendingOrder(null)
+                      payment.discardPendingOrder()
                       setSelectedProductId(prod.id)
                       setSelectedDesignId(undefined)
                       setExtraBouquetIds((prev) =>
                         prev.filter((id) => !id.startsWith(`${prod.id}-`)),
                       )
                     }}
-                    className={`flex flex-col text-left overflow-hidden rounded-2xl border transition-all cursor-pointer ${
-                      isSelected
-                        ? 'border-rose-600 bg-rose-50/70 dark:border-rose-500 dark:bg-rose-950/50 ring-2 ring-rose-500/20'
-                        : 'border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 hover:border-neutral-300'
-                    }`}
+                    className={choiceCardClass(
+                      isSelected,
+                      cn(
+                        'flex flex-col overflow-hidden',
+                        !prod.inStock && 'cursor-not-allowed opacity-50',
+                      ),
+                    )}
                   >
                     <img
                       src={prod.imageUrl}
@@ -499,7 +404,7 @@ function QuickOrderModalDialog({
                         {prod.whatsInIt}
                       </span>
                       <span className="text-sm font-extrabold text-rose-600 dark:text-rose-400 mt-1">
-                        {formatFlowerRange(prod)}
+                        {prod.inStock ? formatFlowerRange(prod) : 'Sold out'}
                       </span>
                     </div>
                   </button>
@@ -514,21 +419,15 @@ function QuickOrderModalDialog({
                   <Candy className="h-4 w-4 text-amber-600 shrink-0" />
                   <span className="font-semibold text-neutral-900 dark:text-white">
                     {candyUpgradeTarget
-                      ? `Candy Upgrade: Switch to ${candyUpgradeTarget.name} (+${formatKsh(selectedProduct.candyUpgradePriceDiff ?? 150)} — ${candyUpgradeTarget.whatsInIt})`
+                      ? `Candy Upgrade: Switch to ${candyUpgradeTarget.name} (+${formatKsh(selectedProduct.candyUpgradePriceDiff ?? 0)} — ${candyUpgradeTarget.whatsInIt})`
                       : `${selectedProduct.name} selected! Tap to switch back to ${candyBaseProduct?.name}`}
                   </span>
                 </div>
-                <button
-                  type="button"
-                  onClick={handleToggleCandy}
-                  className={`inline-flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 transition-colors cursor-pointer ${
-                    selectedProduct.hasCandy
-                      ? 'bg-amber-500 justify-end'
-                      : 'bg-neutral-300 dark:bg-neutral-700 justify-start'
-                  }`}
-                >
-                  <span className="h-5 w-5 rounded-full bg-white shadow-2xs" />
-                </button>
+                <ToggleSwitch
+                  checked={selectedProduct.hasCandy}
+                  onChange={handleToggleCandy}
+                  label="Candy upgrade"
+                />
               </div>
             )}
 
@@ -538,9 +437,9 @@ function QuickOrderModalDialog({
                 designs={designs}
                 selectedId={selectedDesign?.id}
                 onSelect={setSelectedDesignId}
-                isLoading={catalog.isLoading || designCatalog.isLoading}
-                error={designCatalog.error}
-                onRetry={designCatalog.retry}
+                isLoading={catalog.isLoading}
+                error={catalog.error}
+                onRetry={catalog.retry}
               />
             </div>
 
@@ -551,14 +450,7 @@ function QuickOrderModalDialog({
                   <span className="text-xs font-semibold text-neutral-500 mr-1">
                     Ribbon:
                   </span>
-                  {[
-                    'Royal Blue',
-                    'Gold',
-                    'Crimson Red',
-                    'Emerald Green',
-                    'Purple',
-                    'White',
-                  ].map((color) => (
+                  {selectedProduct.ribbonColors.map((color) => (
                     <button
                       key={color}
                       type="button"
@@ -579,33 +471,14 @@ function QuickOrderModalDialog({
                 <span className="text-xs font-semibold text-neutral-500">
                   Qty:
                 </span>
-                <div className="flex items-center rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      pendingOrderRef.current = null
-                      setPendingOrder(null)
-                      setQuantity((q) => Math.max(1, q - 1))
-                    }}
-                    className="px-2.5 py-1 text-xs font-bold cursor-pointer"
-                  >
-                    -
-                  </button>
-                  <span className="w-6 text-center text-xs font-bold">
-                    {quantity}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      pendingOrderRef.current = null
-                      setPendingOrder(null)
-                      setQuantity((q) => Math.min(100, q + 1))
-                    }}
-                    className="px-2.5 py-1 text-xs font-bold cursor-pointer"
-                  >
-                    +
-                  </button>
-                </div>
+                <QuantityStepper
+                  value={quantity}
+                  max={MAX_ITEM_QUANTITY}
+                  onChange={(next) => {
+                    payment.discardPendingOrder()
+                    setQuantity(next)
+                  }}
+                />
               </div>
             </div>
 
@@ -617,7 +490,7 @@ function QuickOrderModalDialog({
                   onChange={(event) => setCardMessage(event.target.value)}
                   rows={2}
                   maxLength={250}
-                  className="w-full rounded-xl border border-neutral-300 bg-white p-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+                  className={inputClass}
                 />
               </label>
             )}
@@ -653,7 +526,7 @@ function QuickOrderModalDialog({
 
           {/* Step 2: Pickup or Address Delivery */}
           <div className="space-y-3">
-            <span className="block text-xs font-bold uppercase tracking-wider text-neutral-700 dark:text-neutral-300">
+            <span className={stepHeadingClass}>
               2. Pickup at Graduation or Deliver to Address *
             </span>
 
@@ -662,8 +535,7 @@ function QuickOrderModalDialog({
                 type="button"
                 disabled={!activeStation}
                 onClick={() => {
-                  pendingOrderRef.current = null
-                  setPendingOrder(null)
+                  payment.discardPendingOrder()
                   setFulfillmentType('event-pickup')
                 }}
                 className={`flex items-center gap-2 p-3 rounded-xl border text-left text-xs transition-all cursor-pointer ${
@@ -686,8 +558,7 @@ function QuickOrderModalDialog({
               <button
                 type="button"
                 onClick={() => {
-                  pendingOrderRef.current = null
-                  setPendingOrder(null)
+                  payment.discardPendingOrder()
                   setFulfillmentType('address-delivery')
                 }}
                 className={`flex items-center gap-2 p-3 rounded-xl border text-left text-xs transition-all cursor-pointer ${
@@ -700,7 +571,7 @@ function QuickOrderModalDialog({
                 <div>
                   <span className="block">
                     Address Delivery (+
-                    {formatKsh(SITE_CONFIG.sameDayDeliveryFeeKsh)})
+                    {formatKsh(pricing.deliveryFeeKsh)})
                   </span>
                   <span className="text-xs font-normal text-neutral-500">
                     Same-day / 2–4 days
@@ -711,20 +582,18 @@ function QuickOrderModalDialog({
 
             {!isDelivery ? (
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div className="sm:col-span-2">
-                  <label
-                    htmlFor="quick-station"
-                    className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1"
-                  >
-                    Graduation Ceremony *
-                  </label>
+                <Field
+                  label="Graduation Ceremony *"
+                  htmlFor="quick-station"
+                  className="sm:col-span-2"
+                >
                   <div className="relative">
                     <MapPin className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-rose-500" />
                     <select
                       id="quick-station"
                       value={activeStation.id}
                       onChange={(event) => setStationId(event.target.value)}
-                      className="w-full pl-10 pr-3.5 py-2.5 text-xs sm:text-sm rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-neutral-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-rose-500 cursor-pointer"
+                      className={cn(inputClass, 'cursor-pointer pl-10')}
                     >
                       {stations.map((station) => (
                         <option key={station.id} value={station.id}>
@@ -733,247 +602,118 @@ function QuickOrderModalDialog({
                       ))}
                     </select>
                   </div>
-                </div>
+                </Field>
 
-                <div>
-                  <span className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
-                    Ceremony Date
-                  </span>
-                  <div className="flex items-center gap-2 w-full px-3 py-2.5 text-xs sm:text-sm rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/60 text-neutral-700 dark:text-neutral-300">
+                <Field label="Ceremony Date">
+                  <div className="flex items-center gap-2 w-full px-3 py-2 text-sm rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/60 text-neutral-700 dark:text-neutral-300">
                     <Calendar className="h-4 w-4 text-neutral-400 shrink-0" />
                     <span>
                       {formatCeremonyDate(activeStation.nextGraduationDate)}
                     </span>
                   </div>
-                </div>
+                </Field>
               </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label
-                    htmlFor="quick-area"
-                    className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1"
-                  >
-                    Estate / Area *
-                  </label>
-                  <input
-                    id="quick-area"
-                    type="text"
-                    required
-                    value={deliveryArea}
-                    onChange={(e) => setDeliveryArea(e.target.value)}
-                    placeholder="e.g. Kilimani, Juja"
-                    className="w-full px-3 py-2.5 text-xs sm:text-sm rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-neutral-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-rose-500"
-                  />
-                </div>
-                <div>
-                  <label
-                    htmlFor="quick-address"
-                    className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1"
-                  >
-                    Street / Building *
-                  </label>
-                  <input
-                    id="quick-address"
-                    type="text"
-                    required
-                    value={deliveryAddress}
-                    onChange={(e) => setDeliveryAddress(e.target.value)}
-                    placeholder="e.g. Apt 4B, Ring Rd"
-                    className="w-full px-3 py-2.5 text-xs sm:text-sm rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-neutral-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-rose-500"
-                  />
-                </div>
-                <div>
-                  <label
-                    htmlFor="quick-delivery-date"
-                    className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1"
-                  >
-                    Delivery Date *
-                  </label>
-                  <input
-                    id="quick-delivery-date"
-                    type="date"
-                    required
-                    min={getTodayDate()}
-                    value={deliveryDate}
-                    onClick={(event) => {
-                      try {
-                        event.currentTarget.showPicker()
-                      } catch {
-                        // Browser does not support programmatic date picker opening
-                      }
-                    }}
-                    onChange={(event) => setDeliveryDate(event.target.value)}
-                    className="w-full px-3 py-2.5 text-xs sm:text-sm rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-neutral-900 dark:text-white dark:scheme-dark focus:outline-none focus:ring-2 focus:ring-rose-500 cursor-pointer"
-                  />
-                </div>
-                <div>
-                  <label
-                    htmlFor="quick-window"
-                    className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1"
-                  >
-                    Time Window
-                  </label>
+                <TextField
+                  id="quick-area"
+                  label="Estate / Area *"
+                  required
+                  value={deliveryArea}
+                  onChange={(e) => setDeliveryArea(e.target.value)}
+                  placeholder="e.g. Kilimani, Juja"
+                />
+                <TextField
+                  id="quick-address"
+                  label="Street / Building *"
+                  required
+                  value={deliveryAddress}
+                  onChange={(e) => setDeliveryAddress(e.target.value)}
+                  placeholder="e.g. Apt 4B, Ring Rd"
+                />
+                <TextField
+                  id="quick-delivery-date"
+                  label="Delivery Date *"
+                  type="date"
+                  required
+                  min={getTodayDate()}
+                  value={deliveryDate}
+                  onChange={(event) => setDeliveryDate(event.target.value)}
+                />
+                <Field label="Time Window" htmlFor="quick-window">
                   <select
                     id="quick-window"
                     value={timeSlot}
-                    onChange={(e) =>
-                      setTimeSlot(e.target.value as CeremonyTimeSlot)
-                    }
-                    className="w-full px-3 py-2.5 text-xs sm:text-sm rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-neutral-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-rose-500 cursor-pointer"
+                    onChange={(event) => {
+                      const slot = CEREMONY_TIME_SLOT_IDS.find(
+                        (id) => id === event.target.value,
+                      )
+                      if (slot) setTimeSlot(slot)
+                    }}
+                    className={cn(inputClass, 'cursor-pointer')}
                   >
-                    <option value="morning-ceremony">
-                      Morning (7–9:30 AM)
-                    </option>
-                    <option value="midday-ceremony">Midday (10–1 PM)</option>
-                    <option value="afternoon-ceremony">
-                      Afternoon (1:30–4:30 PM)
-                    </option>
-                    <option value="evening-banquet">Evening (5–7:30 PM)</option>
+                    {CEREMONY_TIME_SLOT_IDS.map((id) => (
+                      <option key={id} value={id}>
+                        {CEREMONY_TIME_SLOTS[id].title} ·{' '}
+                        {CEREMONY_TIME_SLOTS[id].hours}
+                      </option>
+                    ))}
                   </select>
-                </div>
+                </Field>
               </div>
             )}
           </div>
 
           {/* Step 3: Buyer Name, Graduand Name, Email & M-Pesa */}
           <div className="space-y-3">
-            <span className="block text-xs font-bold uppercase tracking-wider text-neutral-700 dark:text-neutral-300">
+            <span className={stepHeadingClass}>
               3. Your Details &amp; M-Pesa Number
             </span>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label
-                  htmlFor="quick-name"
-                  className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1"
-                >
-                  Your Name *
-                </label>
-                <div className="relative">
-                  <User className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-neutral-400" />
-                  <input
-                    id="quick-name"
-                    type="text"
-                    required
-                    value={recipientName}
-                    onChange={(e) => setRecipientName(e.target.value)}
-                    placeholder="Mary Wanjiru"
-                    className="w-full pl-10 pr-3.5 py-2 text-sm rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-neutral-900 dark:text-white placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-rose-500"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="quick-graduand"
-                  className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1"
-                >
-                  Graduand&apos;s Name
-                </label>
-                <div className="relative">
-                  <GraduationCap className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-neutral-400" />
-                  <input
-                    id="quick-graduand"
-                    type="text"
-                    value={graduandName}
-                    onChange={(e) => setGraduandName(e.target.value)}
-                    placeholder="Faith Njeri"
-                    className="w-full pl-10 pr-3.5 py-2 text-sm rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-neutral-900 dark:text-white placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-rose-500"
-                  />
-                </div>
-              </div>
+              <TextField
+                id="quick-name"
+                label="Your Name *"
+                icon={User}
+                required
+                value={recipientName}
+                onChange={(e) => setRecipientName(e.target.value)}
+                placeholder="Mary Wanjiru"
+              />
+              <TextField
+                id="quick-graduand"
+                label="Graduand's Name"
+                icon={GraduationCap}
+                value={graduandName}
+                onChange={(e) => setGraduandName(e.target.value)}
+                placeholder="Faith Njeri"
+              />
+              <TextField
+                id="quick-email"
+                label="Email Address *"
+                icon={Mail}
+                type="email"
+                required
+                value={recipientEmail}
+                onChange={(e) => setRecipientEmail(e.target.value)}
+                placeholder="you@example.com"
+              />
+              <TextField
+                id="quick-mpesa"
+                label="M-Pesa Number (07... / 01...) *"
+                icon={Smartphone}
+                iconClassName="text-emerald-600"
+                type="tel"
+                inputMode="tel"
+                required
+                value={mpesaPhone}
+                onChange={(e) => setMpesaPhone(e.target.value)}
+                placeholder="0712345678"
+                className="focus:ring-emerald-500"
+              />
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label
-                  htmlFor="quick-email"
-                  className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1"
-                >
-                  Email Address *
-                </label>
-                <div className="relative">
-                  <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-neutral-400" />
-                  <input
-                    id="quick-email"
-                    type="email"
-                    required
-                    value={recipientEmail}
-                    onChange={(e) => setRecipientEmail(e.target.value)}
-                    placeholder="you@example.com"
-                    className="w-full pl-10 pr-3.5 py-2 text-sm rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-neutral-900 dark:text-white placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-rose-500"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="quick-mpesa"
-                  className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1"
-                >
-                  M-Pesa Number (07... / 01...) *
-                </label>
-                <div className="relative">
-                  <Smartphone className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-emerald-600" />
-                  <input
-                    id="quick-mpesa"
-                    type="tel"
-                    inputMode="tel"
-                    required
-                    value={mpesaPhone}
-                    onChange={(e) => setMpesaPhone(e.target.value)}
-                    placeholder="0712345678"
-                    className="w-full pl-10 pr-3.5 py-2 text-sm rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-neutral-900 dark:text-white placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Agent / Referral Code Box */}
-            <div className="p-3 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50/70 dark:bg-neutral-900/50 space-y-1.5">
-              <label
-                htmlFor="quick-ref"
-                className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300"
-              >
-                Agent / Referral Code (Optional — e.g. PETTI)
-              </label>
-              <div className="flex gap-2">
-                <div className="relative flex-1">
-                  <Tag className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-neutral-400" />
-                  <input
-                    id="quick-ref"
-                    type="text"
-                    value={refInput}
-                    onChange={(e) => {
-                      setRefInput(e.target.value)
-                      setRefStatus('idle')
-                    }}
-                    placeholder="Type code (e.g. PETTI)"
-                    className="w-full pl-8 pr-3 py-1.5 text-xs uppercase font-mono rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-neutral-900 dark:text-white placeholder:normal-case placeholder:font-sans"
-                  />
-                </div>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  isLoading={refStatus === 'checking'}
-                  onClick={handleApplyRef}
-                >
-                  Apply
-                </Button>
-              </div>
-              {refStatus === 'valid' && referrer && (
-                <p className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-                  ✓ Agent code @{referrer.toUpperCase()} verified
-                </p>
-              )}
-              {refStatus === 'invalid' && (
-                <p className="text-xs text-amber-700 dark:text-amber-400">
-                  Code not found — check spelling or leave blank.
-                </p>
-              )}
-            </div>
+            <ReferralCodeBox />
           </div>
 
           {/* Pre-Checkout Smaller Bouquet Suggestions */}
@@ -1038,33 +778,14 @@ function QuickOrderModalDialog({
             </div>
           )}
 
-          {checkout.phase === 'awaiting' && (
-            <div
-              role="status"
-              className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900/50 text-emerald-800 dark:text-emerald-300 text-xs flex items-center justify-between gap-2.5"
-            >
-              <div className="flex items-center gap-2">
-                <Smartphone className="h-4 w-4 shrink-0 animate-bounce" />
-                <span>
-                  M-Pesa STK Push sent! Enter your PIN on{' '}
-                  <strong>{mpesaPhone}</strong> to pay{' '}
-                  <strong>{formatKsh(totalAmount)}</strong>.
-                </span>
-              </div>
-              {pendingOrder && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    const id = pendingOrder.id
-                    closeQuickOrder()
-                    navigate(`/order-success/${id}`)
-                  }}
-                  className="shrink-0 font-bold underline cursor-pointer"
-                >
-                  Open Receipt →
-                </button>
-              )}
-            </div>
+          {payment.phase === 'awaiting' && (
+            <PaymentAwaitingBanner
+              phoneNumber={mpesaPhone}
+              amount={totalAmount}
+              onOpenOrder={
+                pendingOrderId ? () => openOrder(pendingOrderId) : undefined
+              }
+            />
           )}
 
           {/* Submit Bar */}
@@ -1086,10 +807,11 @@ function QuickOrderModalDialog({
               type="submit"
               variant="primary"
               size="lg"
-              isLoading={isBusy}
+              isLoading={payment.isBusy}
               disabled={
                 !selectedDesign ||
-                Boolean(designCatalog.error) ||
+                !selectedProduct.inStock ||
+                Boolean(catalog.error) ||
                 catalog.isLoading
               }
               rightIcon={<CheckCircle2 className="h-5 w-5" />}

@@ -1,144 +1,360 @@
-import { Search, X, Palette } from 'lucide-react'
-import type { FlowerCategory, FlowerSortOption } from '../types/flower.types'
+import { useState } from 'react'
+import { Search, SlidersHorizontal, X } from 'lucide-react'
 import { cn } from '@/shared/utils/cn'
-import { SITE_CONFIG } from '@/shared/config/site.config'
+import { formatKsh } from '@/shared/utils/currency'
+import { Field, inputClass, TextInput } from '@/shared/ui/Field'
+import {
+  SORT_LABELS,
+  TIERS,
+  TIER_LABELS,
+  type CandyFilter,
+  type CatalogFilters,
+  type CatalogSort,
+  type CatalogView,
+  type Tier,
+} from '../state/catalogFilters'
 
-export interface FlowerFilterProps {
-  selectedCategory: FlowerCategory
-  onCategoryChange: (category: FlowerCategory) => void
-  selectedColor: string
-  onColorChange: (color: string) => void
-  searchQuery: string
-  onSearchChange: (query: string) => void
-  sortBy: FlowerSortOption
-  onSortChange: (sort: FlowerSortOption) => void
+interface FlowerFilterProps {
+  filters: CatalogFilters
+  onChange: (patch: Partial<CatalogFilters>) => void
+  onClear: () => void
+  activeCount: number
+  tierCounts: Record<Tier | 'all', number>
+  bounds: { min: number; max: number }
 }
 
-const CATEGORIES: { id: FlowerCategory; label: string }[] = [
-  { id: 'all', label: 'All Bouquets' },
-  { id: 'single', label: 'Singles' },
-  { id: 'mini', label: 'Mini' },
-  { id: 'classic', label: 'Classic' },
-  { id: 'candy', label: 'Candy Combos' },
-  { id: 'premium', label: 'Premium' },
+interface RemovableFilter {
+  key: string
+  label: string
+  clear: () => void
+}
+
+const VIEWS: { id: CatalogView; label: string }[] = [
+  { id: 'bouquets', label: 'Bouquets' },
+  { id: 'designs', label: 'Designs' },
 ]
 
-const SCHOOL_COLORS: { id: string; label: string; dotClass: string }[] = [
-  { id: 'all', label: 'All University Colours', dotClass: 'bg-rose-500' },
-  { id: 'Blue', label: 'UoN / KU Blue', dotClass: 'bg-blue-700' },
-  { id: 'Gold', label: 'Chancellor Gold', dotClass: 'bg-amber-400' },
-  { id: 'Red', label: 'Strathmore / Crimson Red', dotClass: 'bg-red-700' },
-  { id: 'Green', label: 'JKUAT / Daystar Green', dotClass: 'bg-emerald-700' },
-  { id: 'Purple', label: 'Royal Purple', dotClass: 'bg-purple-700' },
-  { id: 'White', label: 'MKU White & Silver', dotClass: 'bg-neutral-300' },
+const CANDY_OPTIONS: { id: CandyFilter; label: string }[] = [
+  { id: 'any', label: 'Any' },
+  { id: 'with', label: 'With candy' },
+  { id: 'without', label: 'No candy' },
 ]
+
+function chipClass(isSelected: boolean) {
+  return cn(
+    'cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-medium whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:outline-none',
+    isSelected
+      ? 'bg-rose-600 text-white shadow-xs'
+      : 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200 dark:bg-neutral-800 dark:text-neutral-300 dark:hover:bg-neutral-700',
+  )
+}
+
+function CheckOption({
+  label,
+  checked,
+  onChange,
+}: {
+  label: string
+  checked: boolean
+  onChange: (next: boolean) => void
+}) {
+  return (
+    <label className="flex cursor-pointer items-center gap-2 text-sm text-neutral-700 dark:text-neutral-300">
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={(event) => onChange(event.target.checked)}
+        className="size-4 cursor-pointer rounded border-neutral-300 accent-rose-600"
+      />
+      {label}
+    </label>
+  )
+}
+
+function priceValue(raw: string): number | null {
+  const parsed = Number(raw)
+  return raw !== '' && Number.isInteger(parsed) && parsed > 0 ? parsed : null
+}
 
 export function FlowerFilter({
-  selectedCategory,
-  onCategoryChange,
-  selectedColor,
-  onColorChange,
-  searchQuery,
-  onSearchChange,
-  sortBy,
-  onSortChange,
+  filters,
+  onChange,
+  onClear,
+  activeCount,
+  tierCounts,
+  bounds,
 }: FlowerFilterProps) {
+  const [showMore, setShowMore] = useState(false)
+  const rangeIsEmpty =
+    filters.minPrice !== null &&
+    filters.maxPrice !== null &&
+    filters.minPrice > filters.maxPrice
+
+  const removable: RemovableFilter[] = []
+  if (filters.query.trim())
+    removable.push({
+      key: 'query',
+      label: `“${filters.query.trim()}”`,
+      clear: () => onChange({ query: '' }),
+    })
+  if (filters.tier !== 'all') {
+    removable.push({
+      key: 'tier',
+      label: TIER_LABELS[filters.tier],
+      clear: () => onChange({ tier: 'all' }),
+    })
+  }
+  if (filters.candy !== 'any')
+    removable.push({
+      key: 'candy',
+      label: filters.candy === 'with' ? 'With candy' : 'No candy',
+      clear: () => onChange({ candy: 'any' }),
+    })
+  if (filters.minPrice !== null)
+    removable.push({
+      key: 'min',
+      label: `From ${formatKsh(filters.minPrice)}`,
+      clear: () => onChange({ minPrice: null }),
+    })
+  if (filters.maxPrice !== null)
+    removable.push({
+      key: 'max',
+      label: `Up to ${formatKsh(filters.maxPrice)}`,
+      clear: () => onChange({ maxPrice: null }),
+    })
+  if (filters.inStockOnly)
+    removable.push({
+      key: 'stock',
+      label: 'In stock',
+      clear: () => onChange({ inStockOnly: false }),
+    })
+  if (filters.qrOnly)
+    removable.push({
+      key: 'qr',
+      label: 'QR card included',
+      clear: () => onChange({ qrOnly: false }),
+    })
+
   return (
-    <div className="flex flex-col gap-4 mb-8">
-      <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
-        <div className="relative flex-1 max-w-md">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-neutral-400" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Search Single, Mini, Classic, Candy, QR card..."
-            className="w-full pl-10 pr-9 py-2.5 text-sm rounded-xl border border-neutral-300 bg-white dark:border-neutral-700 dark:bg-neutral-900 text-neutral-900 dark:text-white placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-rose-500 transition-colors"
-          />
-          {searchQuery && (
+    <div className="mb-8 flex flex-col gap-4">
+      <div className="flex flex-col items-stretch gap-3 md:flex-row md:items-center">
+        <TextInput
+          icon={Search}
+          type="search"
+          value={filters.query}
+          onChange={(event) => onChange({ query: event.target.value })}
+          placeholder="Search bouquets and designs: roses, mini, candy, QR card…"
+          aria-label="Search bouquets and designs"
+          wrapperClassName="flex-1"
+          className="py-2.5"
+          trailing={
+            filters.query && (
+              <button
+                type="button"
+                onClick={() => onChange({ query: '' })}
+                aria-label="Clear search"
+                className="cursor-pointer text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-200"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            )
+          }
+        />
+
+        <div
+          role="group"
+          aria-label="What to show"
+          className="flex shrink-0 rounded-xl bg-neutral-100 p-1 dark:bg-neutral-800"
+        >
+          {VIEWS.map((view) => (
             <button
+              key={view.id}
               type="button"
-              onClick={() => onSearchChange('')}
-              aria-label="Clear search query"
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-200 cursor-pointer"
+              aria-pressed={filters.view === view.id}
+              onClick={() => onChange({ view: view.id })}
+              className={cn(
+                'flex-1 cursor-pointer rounded-lg px-4 py-1.5 text-sm font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:outline-none',
+                filters.view === view.id
+                  ? 'bg-white text-neutral-900 shadow-xs dark:bg-neutral-950 dark:text-white'
+                  : 'text-neutral-600 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white',
+              )}
             >
-              <X className="h-4 w-4" />
+              {view.label}
             </button>
-          )}
+          ))}
         </div>
 
         <div className="flex items-center gap-2">
           <label
-            htmlFor="flower-sort"
-            className="text-xs font-semibold text-neutral-500 dark:text-neutral-400 whitespace-nowrap"
+            htmlFor="catalog-sort"
+            className="text-xs font-semibold whitespace-nowrap text-neutral-500 dark:text-neutral-400"
           >
-            Sort by:
+            Sort by
           </label>
           <select
-            id="flower-sort"
-            value={sortBy}
-            onChange={(e) => onSortChange(e.target.value as FlowerSortOption)}
-            className="px-3.5 py-2 text-sm rounded-xl border border-neutral-300 bg-white dark:border-neutral-700 dark:bg-neutral-900 text-neutral-800 dark:text-neutral-200 focus:outline-none focus:ring-2 focus:ring-rose-500 transition-colors cursor-pointer"
+            id="catalog-sort"
+            value={filters.sort}
+            onChange={(event) =>
+              onChange({ sort: event.target.value as CatalogSort })
+            }
+            className={cn(inputClass, 'w-auto cursor-pointer')}
           >
-            <option value="price-asc">Price: Low to High</option>
-            <option value="price-desc">Price: High to Low</option>
-            <option value="featured">Most Popular First</option>
-            <option value="name">Alphabetical</option>
+            {Object.entries(SORT_LABELS).map(([id, label]) => (
+              <option key={id} value={id}>
+                {label}
+              </option>
+            ))}
           </select>
         </div>
       </div>
 
-      <div className="flex items-center gap-2 overflow-x-auto pb-1">
-        {CATEGORIES.map((cat) => (
+      <div
+        role="group"
+        aria-label="Bouquet size"
+        className="flex items-center gap-2 overflow-x-auto pb-1"
+      >
+        <button
+          type="button"
+          aria-pressed={filters.tier === 'all'}
+          onClick={() => onChange({ tier: 'all' })}
+          className={chipClass(filters.tier === 'all')}
+        >
+          All ({tierCounts.all})
+        </button>
+        {TIERS.map((tier) => (
           <button
-            key={cat.id}
+            key={tier}
             type="button"
-            onClick={() => onCategoryChange(cat.id)}
-            className={cn(
-              'px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-colors cursor-pointer',
-              selectedCategory === cat.id
-                ? 'bg-rose-600 text-white shadow-xs'
-                : 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200 dark:bg-neutral-800 dark:text-neutral-300 dark:hover:bg-neutral-700',
-            )}
+            aria-pressed={filters.tier === tier}
+            onClick={() => onChange({ tier })}
+            className={chipClass(filters.tier === tier)}
           >
-            {cat.label}
+            {TIER_LABELS[tier]} ({tierCounts[tier]})
           </button>
         ))}
+        <button
+          type="button"
+          aria-expanded={showMore}
+          onClick={() => setShowMore((open) => !open)}
+          className="ml-auto inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-neutral-300 px-3.5 py-1.5 text-xs font-semibold text-neutral-700 transition-colors hover:border-neutral-500 focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:outline-none md:hidden dark:border-neutral-700 dark:text-neutral-300"
+        >
+          <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+          More filters
+        </button>
       </div>
 
-      {SITE_CONFIG.ribbonSelectionEnabled && (
-        <div className="flex items-center gap-2 overflow-x-auto pb-1">
-          <span className="inline-flex items-center gap-1 text-xs font-semibold text-neutral-500 dark:text-neutral-400 shrink-0 mr-1">
-            <Palette className="h-3.5 w-3.5 text-rose-500" />
-            <span>School Ribbon Colour:</span>
-          </span>
-          {SCHOOL_COLORS.map((color) => {
-            const isSelected =
-              selectedColor.toLowerCase() === color.id.toLowerCase()
-            return (
+      <div
+        className={cn(
+          'gap-4 rounded-2xl border border-neutral-200 p-4 sm:grid-cols-2 lg:grid-cols-4 dark:border-neutral-800',
+          showMore ? 'grid' : 'hidden md:grid',
+        )}
+      >
+        <Field label="Candy">
+          <div
+            role="group"
+            aria-label="Candy"
+            className="flex rounded-xl bg-neutral-100 p-1 dark:bg-neutral-800"
+          >
+            {CANDY_OPTIONS.map((option) => (
               <button
-                key={color.id}
+                key={option.id}
                 type="button"
-                onClick={() => onColorChange(color.id)}
+                aria-pressed={filters.candy === option.id}
+                onClick={() => onChange({ candy: option.id })}
                 className={cn(
-                  'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap border transition-colors cursor-pointer',
-                  isSelected
-                    ? 'border-rose-600 bg-rose-50 text-rose-700 dark:border-rose-400 dark:bg-rose-950/60 dark:text-rose-300 font-semibold'
-                    : 'border-neutral-200 bg-white text-neutral-600 hover:border-neutral-300 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-400 dark:hover:border-neutral-700',
+                  'flex-1 cursor-pointer rounded-lg px-2 py-1.5 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:outline-none',
+                  filters.candy === option.id
+                    ? 'bg-white text-neutral-900 shadow-xs dark:bg-neutral-950 dark:text-white'
+                    : 'text-neutral-600 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white',
                 )}
               >
-                {color.id !== 'all' && (
-                  <span
-                    className={cn(
-                      'h-2.5 w-2.5 rounded-full border border-black/10',
-                      color.dotClass,
-                    )}
-                  />
-                )}
-                <span>{color.label}</span>
+                {option.label}
               </button>
-            )
-          })}
+            ))}
+          </div>
+        </Field>
+
+        <Field label="Price (KSh)" className="sm:col-span-1 lg:col-span-2">
+          <div className="flex items-center gap-2">
+            <input
+              type="number"
+              inputMode="numeric"
+              min={0}
+              step={50}
+              value={filters.minPrice ?? ''}
+              onChange={(event) =>
+                onChange({ minPrice: priceValue(event.target.value) })
+              }
+              placeholder={`From ${bounds.min}`}
+              aria-label="Lowest price"
+              aria-invalid={rangeIsEmpty}
+              className={inputClass}
+            />
+            <span aria-hidden="true" className="text-neutral-400">
+              –
+            </span>
+            <input
+              type="number"
+              inputMode="numeric"
+              min={0}
+              step={50}
+              value={filters.maxPrice ?? ''}
+              onChange={(event) =>
+                onChange({ maxPrice: priceValue(event.target.value) })
+              }
+              placeholder={`Up to ${bounds.max}`}
+              aria-label="Highest price"
+              aria-invalid={rangeIsEmpty}
+              className={inputClass}
+            />
+          </div>
+          {rangeIsEmpty && (
+            <p role="alert" className="mt-1.5 text-xs text-rose-700 dark:text-rose-400">
+              The lowest price is above the highest. Swap them to see results.
+            </p>
+          )}
+        </Field>
+
+        <Field label="Only show">
+          <div className="flex flex-col gap-2">
+            <CheckOption
+              label="In stock"
+              checked={filters.inStockOnly}
+              onChange={(inStockOnly) => onChange({ inStockOnly })}
+            />
+            <CheckOption
+              label="Includes a QR message card"
+              checked={filters.qrOnly}
+              onChange={(qrOnly) => onChange({ qrOnly })}
+            />
+          </div>
+        </Field>
+      </div>
+
+      {activeCount > 0 && (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs font-semibold text-neutral-500 dark:text-neutral-400">
+            Filters:
+          </span>
+          {removable.map((item) => (
+            <button
+              key={item.key}
+              type="button"
+              onClick={item.clear}
+              aria-label={`Remove filter ${item.label}`}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-3 py-1 text-xs font-medium text-rose-800 transition-colors hover:bg-rose-100 focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:outline-none dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-200 dark:hover:bg-rose-950/70"
+            >
+              {item.label}
+              <X className="h-3 w-3" aria-hidden="true" />
+            </button>
+          ))}
+          <button
+            type="button"
+            onClick={onClear}
+            className="cursor-pointer text-xs font-semibold text-neutral-700 underline underline-offset-4 hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-white"
+          >
+            Clear all
+          </button>
         </div>
       )}
     </div>

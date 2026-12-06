@@ -30,6 +30,34 @@ export const routes: RouteObject[] = [
         },
       },
       {
+        path: 'guide',
+        lazy: async () => {
+          const module = await import('@/features/guide/pages/GuidePage')
+          return { Component: module.GuidePage }
+        },
+      },
+      {
+        path: 'guide/:id',
+        lazy: async () => {
+          const module = await import('@/features/guide/pages/GuideDetailPage')
+          return { Component: module.GuideDetailPage }
+        },
+      },
+      {
+        path: 'build',
+        lazy: async () => {
+          const module = await import('@/features/builder/pages/BuilderPage')
+          return { Component: module.BuilderPage }
+        },
+      },
+      {
+        path: 'reviews',
+        lazy: async () => {
+          const module = await import('@/features/reviews/pages/ReviewsPage')
+          return { Component: module.ReviewsPage }
+        },
+      },
+      {
         path: 'cart',
         lazy: async () => {
           const module = await import('@/features/cart/pages/CartPage')
@@ -73,6 +101,13 @@ export const routes: RouteObject[] = [
           const module =
             await import('@/features/staff/pages/StaffDashboardPage')
           return { Component: module.StaffDashboardPage }
+        },
+      },
+      {
+        path: 'admin',
+        lazy: async () => {
+          const module = await import('@/features/admin/pages/AdminPage')
+          return { Component: module.AdminPage }
         },
       },
       {

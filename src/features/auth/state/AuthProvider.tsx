@@ -15,7 +15,7 @@ import {
 } from '../api/auth.api'
 import { AuthContext, type AuthContextValue } from './auth.context'
 
-export interface AuthProviderProps {
+interface AuthProviderProps {
   children: ReactNode
 }
 

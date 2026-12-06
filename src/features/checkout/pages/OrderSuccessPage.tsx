@@ -1,6 +1,7 @@
 import {
   formatFlowerRange,
   getFlowerImageAlt,
+  getSmallerBouquets,
 } from '@/features/flowers/api/flower-catalog'
 import { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
@@ -21,8 +22,7 @@ import {
 import { fetchOrderById } from '../api/orders.api'
 import type { Order, OrderStatus } from '../types/checkout.types'
 import { useCart } from '@/features/cart/state/useCart'
-import { SEEDED_FLOWERS } from '@/features/flowers/api/flowers.api'
-import { SITE_CONFIG } from '@/shared/config/site.config'
+import { useCatalog } from '@/features/flowers/state/useCatalog'
 import { getQrCardUrl } from '@/features/qr/api/qr.api'
 import { QrCodeDisplay } from '@/features/qr/components/QrCodeDisplay'
 import { Card } from '@/shared/ui/Card'
@@ -31,6 +31,7 @@ import { Badge } from '@/shared/ui/Badge'
 import { LoadingState } from '@/shared/ui/LoadingState'
 import { EmptyState } from '@/shared/ui/EmptyState'
 import { formatKsh } from '@/shared/utils/currency'
+import { useBrand } from '@/features/content/state/useSiteContent'
 
 const STATUS_ORDER: OrderStatus[] = [
   'pending-payment',
@@ -49,6 +50,8 @@ function isStepDone(current: OrderStatus, required: OrderStatus): boolean {
 }
 
 export function OrderSuccessPage() {
+  const brand = useBrand()
+  const { products } = useCatalog()
   const { orderId } = useParams<{ orderId: string }>()
   const { openQuickOrder } = useCart()
   const [order, setOrder] = useState<Order | null>(null)
@@ -90,7 +93,7 @@ export function OrderSuccessPage() {
       <div className="mx-auto max-w-3xl px-4 py-16">
         <EmptyState
           title="Order Pass Not Found"
-          description={`Only the order owner or ${SITE_CONFIG.brandName} staff can view this receipt.`}
+          description={`Only the order owner or ${brand.name} staff can view this receipt.`}
           action={
             <Link to="/flowers">
               <Button variant="primary">Return to Menu</Button>
@@ -103,9 +106,7 @@ export function OrderSuccessPage() {
 
   const isDelivery = order.delivery.fulfillmentType === 'address-delivery'
   const deliveryFee = order.summary.deliveryFee ?? 0
-  const smallerBouquetSuggestions = SEEDED_FLOWERS.filter((f) =>
-    ['single', 'mini', 'mini-candy'].includes(f.id),
-  )
+  const smallerBouquetSuggestions = getSmallerBouquets(products)
 
   const timelineSteps = [
     {
@@ -365,7 +366,7 @@ export function OrderSuccessPage() {
                     {item.quantity}× {item.name}
                   </p>
                   <p className="text-xs text-neutral-500">
-                    {item.whatsInIt ?? item.tierLabel}
+                    {item.whatsInIt}
                     {item.graduandTag && ` · ${item.graduandTag}`}
                     {item.ribbonColor && ` · ${item.ribbonColor} ribbon`}
                   </p>
@@ -475,5 +476,3 @@ export function OrderSuccessPage() {
     </div>
   )
 }
-
-export default OrderSuccessPage

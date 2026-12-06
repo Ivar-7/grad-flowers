@@ -1,60 +1,76 @@
 import {
   collection,
   doc,
+  deleteDoc,
   onSnapshot,
   query,
   setDoc,
   where,
 } from 'firebase/firestore'
 import { db } from '@/shared/firebase/firebase'
-import { logError, normalizeError } from '@/shared/errors'
+import { parseDocs } from '@/shared/firebase/parse-docs'
+import type { LiveSubscribe } from '@/shared/hooks/useLiveList'
 import { DesignSchema } from '../types/design.schema'
 import type { BouquetDesign } from '../types/design.types'
-import { isProductId, PRODUCT_RANGES } from './flower-catalog'
+import {
+  isInProductRange,
+  isProductId,
+  type ProductRanges,
+} from './flower-catalog'
 
-export function watchDesigns(
-  includeInactive: boolean,
+/** Streams the published designs customers can order. */
+export function watchPublishedDesigns(
   onChange: (designs: BouquetDesign[]) => void,
   onError: (error: Error) => void,
 ): () => void {
-  const designs = collection(db, 'designs')
   return onSnapshot(
-    includeInactive ? designs : query(designs, where('active', '==', true)),
-    (snapshot) => {
-      const valid = snapshot.docs.flatMap((document) => {
-        const result = DesignSchema.safeParse({
-          ...document.data(),
-          id: document.id,
-        })
-        if (result.success) return [result.data]
-        logError(normalizeError(result.error), {
+    query(collection(db, 'designs'), where('active', '==', true)),
+    (snapshot) =>
+      onChange(
+        parseDocs(DesignSchema, snapshot.docs, {
           feature: 'flowers',
           action: 'readDesign',
-          metadata: { id: document.id },
-        })
-        return []
-      })
-      onChange(
-        valid.sort(
-          (a, b) => a.price - b.price || a.nickname.localeCompare(b.nickname),
-        ),
-      )
-    },
+        }),
+      ),
     onError,
   )
 }
 
-export async function saveDesign(design: BouquetDesign): Promise<void> {
+/** Streams every design, including hidden ones, for the admin. */
+export const watchAllDesigns: LiveSubscribe<BouquetDesign> = (
+  onChange,
+  onError,
+) =>
+  onSnapshot(
+    collection(db, 'designs'),
+    (snapshot) =>
+      onChange(
+        parseDocs(DesignSchema, snapshot.docs, {
+          feature: 'flowers',
+          action: 'readDesign',
+        }).sort((a, b) => a.price - b.price),
+      ),
+    onError,
+  )
+
+/** Validates and saves a design. Admin only (enforced by Firestore rules). */
+export async function saveDesign(design: unknown): Promise<void> {
   const { id, ...data } = DesignSchema.parse(design)
   await setDoc(doc(db, 'designs', id), data)
 }
 
+export function deleteDesign(id: string): Promise<void> {
+  return deleteDoc(doc(db, 'designs', id))
+}
+
+/** Designs a buyer can order under a product, candy tiers priced as base design plus surcharge. */
 export function getProductDesigns(
   designs: BouquetDesign[],
   productId: string,
+  ranges: ProductRanges,
 ): BouquetDesign[] {
   if (!isProductId(productId)) return []
-  const { base, surcharge } = PRODUCT_RANGES[productId]
+  const { base, surcharge } = ranges[productId]
   return designs
     .flatMap((design) => {
       if (!design.active) return []
@@ -63,5 +79,10 @@ export function getProductDesigns(
         return [{ ...design, price: design.price + surcharge }]
       return []
     })
+    .filter(
+      (design) =>
+        isProductId(design.category) &&
+        isInProductRange(ranges, productId, design.price),
+    )
     .sort((a, b) => a.price - b.price)
 }

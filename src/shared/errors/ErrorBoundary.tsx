@@ -4,7 +4,7 @@ import { AppError } from './app-error'
 import { normalizeError } from './error-normalizer'
 import { logError } from './error-logger'
 
-export interface ErrorBoundaryProps {
+interface ErrorBoundaryProps {
   children: ReactNode
   fallback?: (error: AppError, reset: () => void) => ReactNode
   onCatch?: (error: AppError) => void
