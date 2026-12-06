@@ -12,8 +12,10 @@ import { GuideFilterBar } from '../components/GuideFilterBar'
 import { collectValues, filterFlowerTypes } from '../state/guideFilters'
 import { useFlowerTypes } from '../state/useFlowerTypes'
 import { useGuideFilters } from '../state/useGuideFilters'
+import { useNavPageTitle } from '@/features/content/state/usePageTitle'
 
 export function GuidePage() {
+  useNavPageTitle('guide')
   const copy = useSiteContent('guide')
   const { items, isLoading, error, retry } = useFlowerTypes()
   const { filters, update, clear, activeCount } = useGuideFilters()
@@ -27,6 +29,7 @@ export function GuidePage() {
     <div className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       <div className="mb-10 flex flex-col justify-between gap-6 md:flex-row md:items-end">
         <SectionHeading
+          as="h1"
           eyebrow={copy.eyebrow}
           title={copy.title}
           description={copy.description}

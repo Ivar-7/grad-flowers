@@ -13,8 +13,10 @@ import { Button } from '@/shared/ui/Button'
 import { Card } from '@/shared/ui/Card'
 import { EmptyState } from '@/shared/ui/EmptyState'
 import { formatKsh } from '@/shared/utils/currency'
+import { usePageTitle } from '@/features/content/state/usePageTitle'
 
 export function CartPage() {
+  usePageTitle('Your basket')
   const {
     items,
     itemCount,
@@ -30,6 +32,7 @@ export function CartPage() {
     return (
       <div className="mx-auto max-w-4xl px-4 py-16 sm:px-6 lg:px-8">
         <EmptyState
+          as="h1"
           title="Your bouquet basket is empty"
           description="Pick a fresh graduation bouquet for event pickup or doorstep delivery."
           icon={<ShoppingBag className="h-8 w-8 text-rose-500" />}

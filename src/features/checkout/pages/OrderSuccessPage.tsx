@@ -32,6 +32,7 @@ import { LoadingState } from '@/shared/ui/LoadingState'
 import { EmptyState } from '@/shared/ui/EmptyState'
 import { formatKsh } from '@/shared/utils/currency'
 import { useBrand } from '@/features/content/state/useSiteContent'
+import { usePageTitle } from '@/features/content/state/usePageTitle'
 
 const STATUS_ORDER: OrderStatus[] = [
   'pending-payment',
@@ -50,6 +51,7 @@ function isStepDone(current: OrderStatus, required: OrderStatus): boolean {
 }
 
 export function OrderSuccessPage() {
+  usePageTitle('Order confirmation')
   const brand = useBrand()
   const { products } = useCatalog()
   const { orderId } = useParams<{ orderId: string }>()
@@ -92,6 +94,7 @@ export function OrderSuccessPage() {
     return (
       <div className="mx-auto max-w-3xl px-4 py-16">
         <EmptyState
+          as="h1"
           title="Order Pass Not Found"
           description={`Only the order owner or ${brand.name} staff can view this receipt.`}
           action={
@@ -450,15 +453,17 @@ export function OrderSuccessPage() {
         </div>
       </Card>
 
-      <p className="mb-8 text-center text-sm text-neutral-600 dark:text-neutral-400">
-        Happy with your order?{' '}
-        <Link
-          to="/reviews?write=1"
-          className="font-semibold text-rose-700 underline underline-offset-4 dark:text-rose-400"
-        >
-          Leave a review
-        </Link>
-      </p>
+      {order.status !== 'pending-payment' && (
+        <p className="mb-8 text-center text-sm text-neutral-600 dark:text-neutral-400">
+          Happy with your order?{' '}
+          <Link
+            to="/reviews?write=1"
+            className="font-semibold text-rose-700 underline underline-offset-4 dark:text-rose-400"
+          >
+            Leave a review
+          </Link>
+        </p>
+      )}
 
       <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
         <button

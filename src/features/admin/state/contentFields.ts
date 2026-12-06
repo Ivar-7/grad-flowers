@@ -420,6 +420,7 @@ export const SECTION_META: Record<SectionId, SectionMeta> = {
       text('orders', 'Menu: my orders', 30),
       text('ordersMobile', 'Phone menu: my orders', 40),
       text('orderButton', 'Order button', 30),
+      text('signIn', 'Sign in button', 30),
       text('footerMenuTitle', 'Footer: bouquet column title', 40),
       text('footerBuild', 'Footer: build your own link', 60),
       text('footerSupportTitle', 'Footer: support column title', 40),

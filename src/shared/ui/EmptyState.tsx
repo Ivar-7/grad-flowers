@@ -3,6 +3,8 @@ import { Inbox } from 'lucide-react'
 
 interface EmptyStateProps {
   title: string
+  /** Use `h1` when this fills the whole page. */
+  as?: 'h1' | 'h2' | 'h3'
   description?: string
   icon?: ReactNode
   action?: ReactNode
@@ -11,6 +13,7 @@ interface EmptyStateProps {
 
 export function EmptyState({
   title,
+  as: Heading = 'h3',
   description,
   icon,
   action,
@@ -23,9 +26,9 @@ export function EmptyState({
       <div className="flex h-12 w-12 items-center justify-center rounded-full bg-neutral-100 text-neutral-500 dark:bg-neutral-800 dark:text-neutral-400 mb-4">
         {icon ?? <Inbox className="h-6 w-6" aria-hidden="true" />}
       </div>
-      <h3 className="text-base font-semibold text-neutral-900 dark:text-neutral-100 mb-1">
+      <Heading className="text-base font-semibold text-neutral-900 dark:text-neutral-100 mb-1">
         {title}
-      </h3>
+      </Heading>
       {description && (
         <p className="text-sm text-neutral-500 dark:text-neutral-400 max-w-sm mb-5">
           {description}

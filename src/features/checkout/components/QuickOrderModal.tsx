@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'motion/react'
 import {
@@ -68,6 +68,7 @@ import {
 } from '@/shared/utils/date'
 import { normalizeError } from '@/shared/errors/error-normalizer'
 import { useBrand, usePricing } from '@/features/content/state/useSiteContent'
+import { useDialog } from '@/shared/hooks/useDialog'
 
 const stepHeadingClass =
   'block text-xs font-bold uppercase tracking-wider text-neutral-700 dark:text-neutral-300'
@@ -98,6 +99,8 @@ function QuickOrderModalDialog({
 }: QuickOrderModalDialogProps) {
   const { referrer } = useReferral()
   const navigate = useNavigate()
+  const panelRef = useRef<HTMLDivElement>(null)
+  useDialog(true, closeQuickOrder, panelRef)
   const openOrder = (orderId: string) => {
     closeQuickOrder()
     navigate(`/order-success/${orderId}`)
@@ -301,10 +304,9 @@ function QuickOrderModalDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby="quick-order-title"
-        onKeyDown={(event) => {
-          if (event.key === 'Escape') closeQuickOrder()
-        }}
-        className="relative z-10 w-full max-w-2xl max-h-screen overflow-y-auto rounded-3xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 shadow-2xl"
+        ref={panelRef}
+        tabIndex={-1}
+        className="relative z-10 w-full max-w-2xl outline-none max-h-screen overflow-y-auto rounded-3xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 shadow-2xl"
       >
         {/* Header */}
         <div className="sticky top-0 z-20 flex items-center justify-between px-6 py-4 border-b border-neutral-200 dark:border-neutral-800 bg-white/95 dark:bg-neutral-950/95 backdrop-blur-md">

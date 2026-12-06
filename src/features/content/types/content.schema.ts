@@ -158,6 +158,7 @@ const NavigationSchema = z.object({
   orders: copy(30),
   ordersMobile: copy(40),
   orderButton: copy(30),
+  signIn: copy(30),
   footerMenuTitle: copy(40),
   footerBuild: copy(60),
   footerSupportTitle: copy(40),

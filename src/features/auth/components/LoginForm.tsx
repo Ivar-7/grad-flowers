@@ -34,9 +34,9 @@ export function LoginForm({
   return (
     <div className="w-full">
       <div className="text-center mb-6">
-        <h2 className="text-2xl font-bold tracking-tight text-neutral-900 dark:text-white">
+        <h1 className="text-2xl font-bold tracking-tight text-neutral-900 dark:text-white">
           Welcome Back
-        </h2>
+        </h1>
         <p className="text-sm text-neutral-600 dark:text-neutral-400 mt-1">
           Sign in to manage your commencement bouquets & ceremony orders
         </p>

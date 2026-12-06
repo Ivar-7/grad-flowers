@@ -63,9 +63,9 @@ export function UserProfileCard() {
         </div>
       </div>
 
-      <h2 className="text-xl font-bold text-neutral-900 dark:text-white">
+      <h1 className="text-xl font-bold text-neutral-900 dark:text-white">
         {user.displayName ?? 'Honored Graduate'}
-      </h2>
+      </h1>
 
       <p className="text-sm text-neutral-500 dark:text-neutral-400 mt-0.5 mb-3">
         {user.email}

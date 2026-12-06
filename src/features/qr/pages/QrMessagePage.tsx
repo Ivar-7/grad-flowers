@@ -20,8 +20,10 @@ import { ErrorState } from '@/shared/errors/ErrorState'
 import { useBrand } from '@/features/content/state/useSiteContent'
 import { normalizeError } from '@/shared/errors/error-normalizer'
 import type { AppError } from '@/shared/errors/app-error'
+import { usePageTitle } from '@/features/content/state/usePageTitle'
 
 export function QrMessagePage() {
+  usePageTitle('Your message card')
   const brand = useBrand()
   const { id } = useParams<{ id: string }>()
   const [message, setMessage] = useState<QrMessageDoc | null>(null)
@@ -89,6 +91,7 @@ export function QrMessagePage() {
     return (
       <div className="mx-auto max-w-lg px-4 py-16">
         <EmptyState
+          as="h1"
           title="QR Message Card Not Found"
           description="This QR card code could not be found. Check the link on your bouquet card or order a fresh graduation bouquet."
           action={

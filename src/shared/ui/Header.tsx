@@ -7,6 +7,7 @@ import {
   Menu,
   X,
   Settings,
+  Users,
   type LucideIcon,
 } from 'lucide-react'
 import { useAuth } from '@/features/auth/state/useAuth'
@@ -47,7 +48,7 @@ function buildNavItems(labels: SectionData<'navigation'>): NavItem[] {
 }
 
 export function Header() {
-  const { user, isAuthenticated, isAdmin } = useAuth()
+  const { user, isAuthenticated, isAdmin, isStaffOrAdmin } = useAuth()
   const { itemCount, openDrawer, openQuickOrder } = useCart()
   const { referrer } = useReferral()
   const brand = useBrand()
@@ -65,7 +66,9 @@ export function Header() {
   const baseNavItems = buildNavItems(labels)
   const navItems: readonly NavItem[] = isAdmin
     ? [...baseNavItems, { to: '/admin', label: 'Admin', icon: Settings }]
-    : baseNavItems
+    : isStaffOrAdmin
+      ? [...baseNavItems, { to: '/staff', label: 'Staff', icon: Users }]
+      : baseNavItems
 
   const displayName =
     user?.displayName || user?.email?.split('@')[0] || 'Graduate'
@@ -137,7 +140,15 @@ export function Header() {
             )}
           </button>
 
-          {/* Signed-in Staff/User Pill (No login required for customers) */}
+          {/* Customers never need an account, but staff and admins sign in here. */}
+          {!isAuthenticated && (
+            <NavLink
+              to="/auth"
+              className="inline-flex items-center rounded-lg border border-neutral-200 bg-white px-3 py-1.5 text-sm font-semibold text-neutral-800 transition-colors hover:bg-neutral-100 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-100 dark:hover:bg-neutral-800"
+            >
+              {labels.signIn}
+            </NavLink>
+          )}
           {isAuthenticated && (
             <NavLink
               to="/auth"
@@ -210,6 +221,15 @@ export function Header() {
                   {mobileLabel ?? label}
                 </NavLink>
               ))}
+              {!isAuthenticated && (
+                <NavLink
+                  to="/auth"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                  className={navLinkClass}
+                >
+                  {labels.signIn}
+                </NavLink>
+              )}
             </div>
           </motion.nav>
         )}

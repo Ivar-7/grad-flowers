@@ -1,8 +1,5 @@
-import { useEffect } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, Droplets, Sparkles } from 'lucide-react'
-import { useBrand } from '@/features/content/state/useSiteContent'
-import { SITE_CONFIG } from '@/shared/config/site.config'
 import { ErrorState } from '@/shared/errors/ErrorState'
 import { LoadingState } from '@/shared/ui/LoadingState'
 import { NotFoundPage } from '@/shared/ui/NotFoundPage'
@@ -10,6 +7,7 @@ import { formatKsh } from '@/shared/utils/currency'
 import { ColourDots, FlowerTypeImage } from '../components/FlowerTypeCard'
 import { useFlowerTypes } from '../state/useFlowerTypes'
 import { FRAGRANCE_LABELS } from '../types/guide.schema'
+import { usePageTitle } from '@/features/content/state/usePageTitle'
 
 function Fact({ label, value }: { label: string; value: string }) {
   if (!value) return null
@@ -26,17 +24,10 @@ function Fact({ label, value }: { label: string; value: string }) {
 export function GuideDetailPage() {
   const { id } = useParams()
   const { items, isLoading, error, retry } = useFlowerTypes()
-  const brand = useBrand()
   const type = items.find((item) => item.id === id)
   const name = type?.name
 
-  useEffect(() => {
-    if (!name) return
-    document.title = `${name}: flower guide | ${brand.name}`
-    return () => {
-      document.title = SITE_CONFIG.siteTitle
-    }
-  }, [name, brand.name])
+  usePageTitle(name ? `${name}: flower guide` : undefined)
 
   if (isLoading) return <LoadingState message="Opening the flower guide..." />
   if (error)

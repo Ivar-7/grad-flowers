@@ -12,6 +12,7 @@ import { ProductsManager } from '../components/managers/ProductsManager'
 import { ContentEditor } from '../components/ContentEditor'
 import { ReviewsModeration } from '../components/ReviewsModeration'
 import { SiteContentTab } from '../components/SiteContentTab'
+import { usePageTitle } from '@/features/content/state/usePageTitle'
 
 const TABS = [
   { id: 'overview', label: 'Overview' },
@@ -79,6 +80,7 @@ function Overview({ onOpen }: { onOpen: (tab: TabId) => void }) {
 }
 
 export function AdminPage() {
+  usePageTitle('Admin')
   const { user, isLoading, isAdmin } = useAuth()
   const [searchParams, setSearchParams] = useSearchParams()
   const requested = searchParams.get('tab')

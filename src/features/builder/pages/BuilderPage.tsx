@@ -32,6 +32,7 @@ import {
   type StemLine,
 } from '../state/builderPricing'
 import { useBouquetOptions } from '../state/useBouquetOptions'
+import { useNavPageTitle } from '@/features/content/state/usePageTitle'
 
 function StepHeading({ number, title }: { number: number; title: string }) {
   return (
@@ -42,6 +43,7 @@ function StepHeading({ number, title }: { number: number; title: string }) {
 }
 
 export function BuilderPage() {
+  useNavPageTitle('build')
   const copy = useSiteContent('builder')
   const promo = useSiteContent('builderPromo')
   const { custom: rules } = usePricing()
@@ -139,6 +141,7 @@ export function BuilderPage() {
   return (
     <div className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       <SectionHeading
+        as="h1"
         eyebrow={copy.eyebrow}
         title={copy.title}
         description={copy.description}

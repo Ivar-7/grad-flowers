@@ -4,6 +4,8 @@ import { cn } from '../utils/cn'
 interface SectionHeadingProps {
   eyebrow: string
   title: ReactNode
+  /** Use `h1` when this is the main heading of a page. */
+  as?: 'h1' | 'h2'
   description?: ReactNode
   descriptionClassName?: string
   /** Use `dark` on dark section backgrounds. */
@@ -14,6 +16,7 @@ interface SectionHeadingProps {
 export function SectionHeading({
   eyebrow,
   title,
+  as: Heading = 'h2',
   description,
   descriptionClassName,
   tone = 'light',
@@ -30,14 +33,14 @@ export function SectionHeading({
       >
         {eyebrow}
       </p>
-      <h2
+      <Heading
         className={cn(
           'mt-3 font-display text-4xl leading-tight font-semibold tracking-tight text-balance sm:text-5xl',
           !isDark && 'text-neutral-900 dark:text-white',
         )}
       >
         {title}
-      </h2>
+      </Heading>
       {description && (
         <p
           className={cn(

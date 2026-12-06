@@ -15,6 +15,7 @@ import { Button } from '@/shared/ui/Button'
 import { EmptyState } from '@/shared/ui/EmptyState'
 import { formatKsh } from '@/shared/utils/currency'
 import { usePricing } from '@/features/content/state/useSiteContent'
+import { usePageTitle } from '@/features/content/state/usePageTitle'
 
 type CheckoutStep = 'delivery' | 'payment' | 'review'
 
@@ -25,6 +26,7 @@ const STEPS: { id: CheckoutStep; label: string }[] = [
 ]
 
 export function CheckoutPage() {
+  usePageTitle('Checkout')
   const { items, summary } = useCart()
   const navigate = useNavigate()
   const [currentStep, setCurrentStep] = useState<CheckoutStep>('delivery')
@@ -57,6 +59,7 @@ export function CheckoutPage() {
     return (
       <div className="mx-auto max-w-4xl px-4 py-16 text-center">
         <EmptyState
+          as="h1"
           title="No bouquets in your cart"
           description="Your cart is currently empty. Please select a graduation bouquet to proceed to checkout."
           icon={<ShoppingBag className="h-8 w-8 text-indigo-500" />}
@@ -100,6 +103,7 @@ export function CheckoutPage() {
 
   return (
     <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 py-10 w-full">
+      <h1 className="sr-only">Checkout</h1>
       {/* Checkout Progress Bar */}
       <div className="mb-8">
         <div className="relative flex items-center justify-between max-w-md mx-auto mb-4">

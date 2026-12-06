@@ -50,10 +50,12 @@ import { formatKsh } from '@/shared/utils/currency'
 import { normalizeError } from '@/shared/errors/error-normalizer'
 import { ErrorAlert } from '@/shared/ui/ErrorAlert'
 import { TextField } from '@/shared/ui/Field'
+import { usePageTitle } from '@/features/content/state/usePageTitle'
 
 type StaffTab = 'hunters' | 'orders' | 'leads'
 
 export function StaffDashboardPage() {
+  usePageTitle('Staff dashboard')
   const {
     user,
     isAuthenticated,
@@ -283,7 +285,7 @@ export function StaffDashboardPage() {
             </p>
           </div>
           <div className="flex justify-center gap-3 pt-2">
-            <Link to="/auth">
+            <Link to="/auth?next=/staff">
               <Button variant="primary" size="md">
                 {isAuthenticated ? 'Switch Account' : 'Staff Sign In'}
               </Button>

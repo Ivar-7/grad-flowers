@@ -21,6 +21,8 @@ interface AuthProviderProps {
 
 export function AuthProvider({ children }: AuthProviderProps) {
   const [user, setUser] = useState<AuthUser | null>(null)
+  // True only while the first session check runs. Signing in must not set it,
+  // or the sign-in form is replaced by a spinner and loses its error message.
   const [isLoading, setIsLoading] = useState<boolean>(true)
 
   useEffect(() => {
@@ -33,36 +35,21 @@ export function AuthProvider({ children }: AuthProviderProps) {
   }, [])
 
   const login = useCallback(async (credentials: AuthCredentials) => {
-    setIsLoading(true)
-    try {
-      const authUser = await loginWithEmail(credentials)
-      setUser(authUser)
-      return authUser
-    } finally {
-      setIsLoading(false)
-    }
+    const authUser = await loginWithEmail(credentials)
+    setUser(authUser)
+    return authUser
   }, [])
 
   const register = useCallback(async (input: SignUpInput) => {
-    setIsLoading(true)
-    try {
-      const authUser = await registerWithEmail(input)
-      setUser(authUser)
-      return authUser
-    } finally {
-      setIsLoading(false)
-    }
+    const authUser = await registerWithEmail(input)
+    setUser(authUser)
+    return authUser
   }, [])
 
   const loginWithGoogle = useCallback(async () => {
-    setIsLoading(true)
-    try {
-      const authUser = await apiLoginWithGoogle()
-      setUser(authUser)
-      return authUser
-    } finally {
-      setIsLoading(false)
-    }
+    const authUser = await apiLoginWithGoogle()
+    setUser(authUser)
+    return authUser
   }, [])
 
   const sendPasswordReset = useCallback(async (input: ForgotPasswordInput) => {
@@ -70,13 +57,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
   }, [])
 
   const logout = useCallback(async () => {
-    setIsLoading(true)
-    try {
-      await logoutUser()
-      setUser(null)
-    } finally {
-      setIsLoading(false)
-    }
+    await logoutUser()
+    setUser(null)
   }, [])
 
   const value: AuthContextValue = {

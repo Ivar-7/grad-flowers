@@ -1,27 +1,18 @@
-import { useEffect } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
-import { useBrand } from '@/features/content/state/useSiteContent'
-import { SITE_CONFIG } from '@/shared/config/site.config'
 import { NotFoundPage } from '@/shared/ui/NotFoundPage'
 import { ProductReviews } from '@/features/reviews/components/ProductReviews'
 import { BouquetOrderForm } from '../components/BouquetOrderForm'
 import { useCatalog } from '../state/useCatalog'
+import { usePageTitle } from '@/features/content/state/usePageTitle'
 
 export function FlowerDetailPage() {
   const { id } = useParams()
   const [searchParams] = useSearchParams()
   const { products } = useCatalog()
-  const brand = useBrand()
   const flower = products.find((product) => product.id === id)
   const flowerName = flower?.name
 
-  useEffect(() => {
-    if (!flowerName) return
-    document.title = `${flowerName} Graduation Bouquet | ${brand.name}`
-    return () => {
-      document.title = SITE_CONFIG.siteTitle
-    }
-  }, [flowerName, brand.name])
+  usePageTitle(flowerName ? `${flowerName} Graduation Bouquet` : undefined)
 
   if (!flower) return <NotFoundPage />
 

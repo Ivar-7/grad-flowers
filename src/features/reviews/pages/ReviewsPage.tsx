@@ -24,6 +24,7 @@ import {
 } from '../state/reviewStats'
 import { useApprovedReviews } from '../state/useReviews'
 import { GENERAL_REVIEW_TARGET } from '../types/review.schema'
+import { useNavPageTitle } from '@/features/content/state/usePageTitle'
 
 function chipClass(isSelected: boolean) {
   return cn(
@@ -35,6 +36,7 @@ function chipClass(isSelected: boolean) {
 }
 
 export function ReviewsPage() {
+  useNavPageTitle('reviews')
   const copy = useSiteContent('reviews')
   const { products } = useCatalog()
   const { items, isLoading, error, retry } = useApprovedReviews()
@@ -58,6 +60,7 @@ export function ReviewsPage() {
     <div className="mx-auto w-full max-w-5xl px-4 py-10 sm:px-6 lg:px-8">
       <div className="mb-10 flex flex-col justify-between gap-6 md:flex-row md:items-end">
         <SectionHeading
+          as="h1"
           eyebrow={copy.eyebrow}
           title={copy.title}
           description={copy.description}

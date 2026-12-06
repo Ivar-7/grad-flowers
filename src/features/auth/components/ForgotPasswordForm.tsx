@@ -40,9 +40,9 @@ export function ForgotPasswordForm({
           <CheckCircle2 className="h-7 w-7" aria-hidden="true" />
         </motion.div>
 
-        <h2 className="text-2xl font-bold tracking-tight text-neutral-900 dark:text-white mb-2">
+        <h1 className="text-2xl font-bold tracking-tight text-neutral-900 dark:text-white mb-2">
           Reset Link Sent
-        </h2>
+        </h1>
 
         <p className="text-sm text-neutral-600 dark:text-neutral-300 leading-relaxed max-w-sm mx-auto mb-6">
           We have sent a secure password reset link to{' '}
@@ -90,9 +90,9 @@ export function ForgotPasswordForm({
       </button>
 
       <div className="text-center mb-6">
-        <h2 className="text-2xl font-bold tracking-tight text-neutral-900 dark:text-white">
+        <h1 className="text-2xl font-bold tracking-tight text-neutral-900 dark:text-white">
           Reset Your Password
-        </h2>
+        </h1>
         <p className="text-sm text-neutral-600 dark:text-neutral-400 mt-1">
           Enter your registered email address and we will send you a reset link
         </p>

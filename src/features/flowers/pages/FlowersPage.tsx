@@ -18,10 +18,12 @@ import {
 } from '../state/catalogFilters'
 import { useCatalog } from '../state/useCatalog'
 import { useCatalogFilters } from '../state/useCatalogFilters'
+import { useNavPageTitle } from '@/features/content/state/usePageTitle'
 
 const HIGHLIGHT_ICONS = [Candy, QrCode, MapPin, Truck]
 
 export function FlowersPage() {
+  useNavPageTitle('bouquets')
   const { openQuickOrder } = useCart()
   const copy = useSiteContent('catalogPage')
   const { ranges } = usePricing()

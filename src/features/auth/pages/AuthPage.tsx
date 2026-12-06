@@ -1,6 +1,7 @@
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { AuthForm } from '../components/AuthForm'
 import type { AuthMode } from '../types/auth.types'
+import { usePageTitle } from '@/features/content/state/usePageTitle'
 
 /** Only same-site paths are followed after signing in, never another origin. */
 function safeNextPath(value: string | null): string | null {
@@ -8,6 +9,7 @@ function safeNextPath(value: string | null): string | null {
 }
 
 export function AuthPage() {
+  usePageTitle('Sign in')
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
   const next = safeNextPath(searchParams.get('next'))

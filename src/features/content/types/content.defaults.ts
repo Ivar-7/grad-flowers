@@ -290,6 +290,7 @@ export const SECTION_DEFAULTS: { [K in SectionId]: SectionData<K> } = {
     orders: 'My Orders',
     ordersMobile: 'My Orders & Pass',
     orderButton: 'Order in 60s',
+    signIn: 'Sign in',
     footerMenuTitle: 'Bouquet Menu',
     footerBuild: 'Build your own bouquet',
     footerSupportTitle: 'Orders & Support',

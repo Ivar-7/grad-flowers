@@ -20,8 +20,10 @@ import { LoadingState } from '@/shared/ui/LoadingState'
 import { EmptyState } from '@/shared/ui/EmptyState'
 import { formatKsh } from '@/shared/utils/currency'
 import { TextInput } from '@/shared/ui/Field'
+import { useNavPageTitle } from '@/features/content/state/usePageTitle'
 
 export function OrdersPage() {
+  useNavPageTitle('orders')
   const { user } = useAuth()
   const { openQuickOrder } = useCart()
   const navigate = useNavigate()

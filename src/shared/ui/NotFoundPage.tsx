@@ -1,8 +1,10 @@
 import { Link } from 'react-router-dom'
 import { Compass, Home } from 'lucide-react'
 import { Button } from './Button'
+import { usePageTitle } from '@/features/content/state/usePageTitle'
 
 export function NotFoundPage() {
+  usePageTitle('Page not found')
   return (
     <div className="flex flex-col items-center justify-center py-20 px-4 text-center">
       <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950/50 dark:text-indigo-400 mb-6">

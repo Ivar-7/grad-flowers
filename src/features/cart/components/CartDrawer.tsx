@@ -1,4 +1,5 @@
-﻿import { Link, useNavigate } from 'react-router-dom'
+import { useRef } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'motion/react'
 import { X, ShoppingBag, ArrowRight, MapPin, Zap } from 'lucide-react'
 import { useCart } from '../state/useCart'
@@ -6,6 +7,7 @@ import { CartItemRow } from './CartItemRow'
 import { Button } from '@/shared/ui/Button'
 import { EmptyState } from '@/shared/ui/EmptyState'
 import { formatKsh } from '@/shared/utils/currency'
+import { useDialog } from '@/shared/hooks/useDialog'
 
 export function CartDrawer() {
   const {
@@ -20,6 +22,8 @@ export function CartDrawer() {
   } = useCart()
 
   const navigate = useNavigate()
+  const panelRef = useRef<HTMLDivElement>(null)
+  useDialog(isDrawerOpen, closeDrawer, panelRef)
 
   const handleCheckoutClick = () => {
     closeDrawer()
@@ -45,7 +49,12 @@ export function CartDrawer() {
               animate={{ x: 0 }}
               exit={{ x: '100%' }}
               transition={{ type: 'spring', damping: 28, stiffness: 280 }}
-              className="w-screen max-w-md bg-white dark:bg-neutral-950 shadow-2xl flex flex-col border-l border-neutral-200 dark:border-neutral-800"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Your bouquet basket"
+              ref={panelRef}
+              tabIndex={-1}
+              className="w-screen max-w-md outline-none bg-white dark:bg-neutral-950 shadow-2xl flex flex-col border-l border-neutral-200 dark:border-neutral-800"
             >
               <div className="flex items-center justify-between px-6 py-5 border-b border-neutral-200 dark:border-neutral-800">
                 <div className="flex items-center gap-2.5">

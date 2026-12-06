@@ -62,6 +62,8 @@ export function FlowerTypeCard({ type }: { type: FlowerType }) {
     >
       <Link
         to={`/guide/${type.id}`}
+        aria-hidden="true"
+        tabIndex={-1}
         className="block aspect-4/3 w-full overflow-hidden bg-neutral-100 dark:bg-neutral-800"
       >
         <FlowerTypeImage

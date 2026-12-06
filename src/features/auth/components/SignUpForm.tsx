@@ -33,9 +33,9 @@ export function SignUpForm({ onSwitchToSignIn, onSuccess }: SignUpFormProps) {
   return (
     <div className="w-full">
       <div className="text-center mb-6">
-        <h2 className="text-2xl font-bold tracking-tight text-neutral-900 dark:text-white">
+        <h1 className="text-2xl font-bold tracking-tight text-neutral-900 dark:text-white">
           Create Graduate Account
-        </h2>
+        </h1>
         <p className="text-sm text-neutral-600 dark:text-neutral-400 mt-1">
           Reserve personalized bouquets, commemorative ribbons, and campus
           delivery
