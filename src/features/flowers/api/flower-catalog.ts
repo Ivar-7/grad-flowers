@@ -25,10 +25,7 @@ export const RIBBON_COLORS = [
 ] as const
 
 /** Fields every official bouquet shares unless it overrides them. */
-const COMMON_FIELDS: Pick<
-  Flower,
-  'isFeatured' | 'inStock' | 'ribbonColors'
-> = {
+const COMMON_FIELDS: Pick<Flower, 'isFeatured' | 'inStock' | 'ribbonColors'> = {
   isFeatured: true,
   inStock: true,
   ribbonColors: [...RIBBON_COLORS],
@@ -168,7 +165,8 @@ export function buildProducts(
   return SEEDED_FLOWERS.map((seed) => {
     const merged: Flower = {
       ...seed,
-      ribbonColors: ribbonNames.length > 0 ? [...ribbonNames] : seed.ribbonColors,
+      ribbonColors:
+        ribbonNames.length > 0 ? [...ribbonNames] : seed.ribbonColors,
       ...overrides.get(seed.id),
     }
     if (!isProductId(seed.id)) return merged

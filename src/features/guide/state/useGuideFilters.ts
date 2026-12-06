@@ -36,5 +36,10 @@ export function useGuideFilters() {
     [setParams],
   )
 
-  return { filters, update, clear, activeCount: countActiveGuideFilters(filters) }
+  return {
+    filters,
+    update,
+    clear,
+    activeCount: countActiveGuideFilters(filters),
+  }
 }

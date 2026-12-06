@@ -184,8 +184,7 @@ export const SECTION_DEFAULTS: { [K in SectionId]: SectionData<K> } = {
           'To make sure the Registrar didn’t misplace that one CAT from 2023.',
       },
       {
-        setup:
-          'Why is a graduation gown the most expensive outfit in Nairobi?',
+        setup: 'Why is a graduation gown the most expensive outfit in Nairobi?',
         punchline:
           'It comes with four years of sukuma wiki, group work and sleepless CAT nights.',
       },
@@ -282,6 +281,23 @@ export const SECTION_DEFAULTS: { [K in SectionId]: SectionData<K> } = {
     creditLine: 'for Kenyan graduates & proud families.',
   },
 
+  navigation: {
+    home: 'Home',
+    bouquets: 'Bouquets',
+    build: 'Build Your Own',
+    guide: 'Flower Guide',
+    reviews: 'Reviews',
+    orders: 'My Orders',
+    ordersMobile: 'My Orders & Pass',
+    orderButton: 'Order in 60s',
+    footerMenuTitle: 'Bouquet Menu',
+    footerBuild: 'Build your own bouquet',
+    footerSupportTitle: 'Orders & Support',
+    footerOrders: 'My Orders & Collection Pass',
+    footerGuide: 'Know Your Flowers',
+    footerReviews: 'Reviews',
+  },
+
   guide: {
     eyebrow: 'Know your flowers',
     title: 'What is in your bouquet, and what it says.',
@@ -326,7 +342,8 @@ export const SECTION_DEFAULTS: { [K in SectionId]: SectionData<K> } = {
       alt: 'A wrapped bouquet of pale roses',
     },
     matchedText: 'Worn at',
-    unmatchedText: 'Not a school colour at our current stations, but we carry it.',
+    unmatchedText:
+      'Not a school colour at our current stations, but we carry it.',
     cta: 'Order with a ribbon in this colour',
   },
 

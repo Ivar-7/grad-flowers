@@ -1,7 +1,10 @@
 import { useMemo } from 'react'
 import { Candy, MapPin, QrCode, Sparkles, Truck, Zap } from 'lucide-react'
 import { useCart } from '@/features/cart/state/useCart'
-import { usePricing, useSiteContent } from '@/features/content/state/useSiteContent'
+import {
+  usePricing,
+  useSiteContent,
+} from '@/features/content/state/useSiteContent'
 import { Badge } from '@/shared/ui/Badge'
 import { Button } from '@/shared/ui/Button'
 import { FlowerFilter } from '../components/FlowerFilter'
@@ -45,7 +48,9 @@ export function FlowersPage() {
   }, [catalog.products, allDesigns, filters, ranges])
 
   const resultCount =
-    filters.view === 'bouquets' ? results.flowers.length : results.designs.length
+    filters.view === 'bouquets'
+      ? results.flowers.length
+      : results.designs.length
   const noun = filters.view === 'bouquets' ? 'bouquet' : 'design'
 
   return (
@@ -53,7 +58,10 @@ export function FlowersPage() {
       <div className="mb-8 flex flex-col justify-between gap-4 md:flex-row md:items-end">
         <div>
           <Badge variant="purple" className="mb-3 gap-1.5">
-            <Sparkles className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" />
+            <Sparkles
+              className="h-3.5 w-3.5 text-amber-400"
+              aria-hidden="true"
+            />
             <span>{copy.badge}</span>
           </Badge>
           <h1 className="text-3xl font-extrabold tracking-tight text-neutral-900 sm:text-4xl dark:text-white">

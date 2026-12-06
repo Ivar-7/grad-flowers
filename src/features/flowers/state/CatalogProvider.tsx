@@ -1,10 +1,17 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { usePricing, useSiteContent } from '@/features/content/state/useSiteContent'
+import {
+  usePricing,
+  useSiteContent,
+} from '@/features/content/state/useSiteContent'
 import { logError } from '@/shared/errors/error-logger'
 import { normalizeError } from '@/shared/errors/error-normalizer'
 import type { AppError } from '@/shared/errors/app-error'
 import { watchPublishedDesigns } from '../api/designs.api'
-import { buildProducts, isInProductRange, isProductId } from '../api/flower-catalog'
+import {
+  buildProducts,
+  isInProductRange,
+  isProductId,
+} from '../api/flower-catalog'
 import { watchProductOverrides } from '../api/flowers.api'
 import type { ProductOverrides } from '../types/flower.schema'
 import type { BouquetDesign } from '../types/design.types'
@@ -61,7 +68,9 @@ export function CatalogProvider({ children }: CatalogProviderProps) {
             isProductId(design.category) &&
             isInProductRange(ranges, design.category, design.price),
         )
-        .sort((a, b) => a.price - b.price || a.nickname.localeCompare(b.nickname)),
+        .sort(
+          (a, b) => a.price - b.price || a.nickname.localeCompare(b.nickname),
+        ),
       isLoading: !designsLoaded,
       error,
       retry: () => {

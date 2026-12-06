@@ -167,7 +167,8 @@ export const SEED_FLOWER_TYPES: SeedFlowerType[] = [
     id: 'lily',
     name: 'Oriental lily',
     scientificName: 'Lilium orientalis',
-    tagline: 'Big, fragrant trumpets that make a bouquet the centre of attention.',
+    tagline:
+      'Big, fragrant trumpets that make a bouquet the centre of attention.',
     description:
       'A single lily stem carries several buds that open one after another, filling a room with scent. Pull off the orange anthers as the flowers open so the pollen does not stain petals or clothes.',
     meaning: 'Purity, renewal and admiration',
@@ -332,7 +333,9 @@ export const SEED_FLOWER_TYPES: SeedFlowerType[] = [
     fragrance: 'none',
     vaseLife: '14 days or more',
     season: 'Year-round',
-    careTips: ['Statice needs little care: fresh water every few days is enough.'],
+    careTips: [
+      'Statice needs little care: fresh water every few days is enough.',
+    ],
     pricePerStemKsh: 30,
     inStock: true,
     active: true,

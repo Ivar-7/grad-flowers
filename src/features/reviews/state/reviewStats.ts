@@ -68,7 +68,10 @@ export function filterReviews(
 }
 
 /** Featured reviews first, then the best and newest, for the home page. */
-export function pickShowcase(reviews: readonly Review[], count: number): Review[] {
+export function pickShowcase(
+  reviews: readonly Review[],
+  count: number,
+): Review[] {
   return [...reviews]
     .sort(
       (a, b) =>

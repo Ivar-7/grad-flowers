@@ -91,7 +91,8 @@ export function serializeFilters(filters: CatalogFilters): URLSearchParams {
   const query = filters.query.trim()
   if (query) params.set('q', query)
   if (filters.tier !== DEFAULT_FILTERS.tier) params.set('tier', filters.tier)
-  if (filters.candy !== DEFAULT_FILTERS.candy) params.set('candy', filters.candy)
+  if (filters.candy !== DEFAULT_FILTERS.candy)
+    params.set('candy', filters.candy)
   if (filters.minPrice !== null) params.set('min', String(filters.minPrice))
   if (filters.maxPrice !== null) params.set('max', String(filters.maxPrice))
   if (filters.inStockOnly) params.set('stock', '1')
@@ -187,7 +188,11 @@ export function filterProducts(
     .filter(
       (product) =>
         matchesProductFilters(product, filters, ranges) &&
-        overlapsPrice(product.price, product.maxPrice ?? product.price, filters) &&
+        overlapsPrice(
+          product.price,
+          product.maxPrice ?? product.price,
+          filters,
+        ) &&
         matchesQuery(productText(product, ranges), filters.query),
     )
     .sort((a, b) => {

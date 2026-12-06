@@ -22,7 +22,9 @@ export const BouquetOptionSchema = z.object({
     .max(2048)
     .refine(
       (value) =>
-        value === '' || value.startsWith('/images/') || /^https:\/\//.test(value),
+        value === '' ||
+        value.startsWith('/images/') ||
+        /^https:\/\//.test(value),
       'Upload a photo or leave it empty',
     )
     .default(''),

@@ -9,11 +9,16 @@ const WEBP_QUALITY = 0.85
 async function resizeImage(file: File): Promise<Blob> {
   try {
     const bitmap = await createImageBitmap(file)
-    const scale = Math.min(1, MAX_EDGE_PX / Math.max(bitmap.width, bitmap.height))
+    const scale = Math.min(
+      1,
+      MAX_EDGE_PX / Math.max(bitmap.width, bitmap.height),
+    )
     const canvas = document.createElement('canvas')
     canvas.width = Math.round(bitmap.width * scale)
     canvas.height = Math.round(bitmap.height * scale)
-    canvas.getContext('2d')?.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
+    canvas
+      .getContext('2d')
+      ?.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
     bitmap.close()
     const blob = await new Promise<Blob | null>((resolve) =>
       canvas.toBlob(resolve, 'image/webp', WEBP_QUALITY),
@@ -46,7 +51,8 @@ export async function uploadSiteImage(
     throw new Error('That photo is too large. Choose one under 25 MB.')
 
   const blob = await resizeImage(file)
-  const extension = blob.type === 'image/webp' ? 'webp' : file.type.split('/')[1]
+  const extension =
+    blob.type === 'image/webp' ? 'webp' : file.type.split('/')[1]
   return uploadFile(
     `site/${folder}/${Date.now()}-${safeName(file.name)}.${extension}`,
     blob,

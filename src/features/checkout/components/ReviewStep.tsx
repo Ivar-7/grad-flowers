@@ -146,12 +146,7 @@ export function ReviewStep({
 
   const handlePlaceOrder = async () => {
     setOrderError(null)
-    if (
-      isBusy ||
-      catalog.isLoading ||
-      catalog.error ||
-      invalidItems.length
-    )
+    if (isBusy || catalog.isLoading || catalog.error || invalidItems.length)
       return
     if (
       !isDelivery &&
@@ -292,27 +287,25 @@ export function ReviewStep({
           </Button>
         </div>
       )}
-      {!catalog.isLoading &&
-        !catalog.error &&
-        invalidItems.length > 0 && (
-          <div
-            role="alert"
-            className="space-y-2 rounded-xl border border-amber-500 p-3 text-sm"
-          >
-            <p>
-              These bouquet designs changed or are no longer available. Remove
-              them from your basket and choose a design again.
-            </p>
-            <ul className="list-inside list-disc">
-              {invalidItems.map((item) => (
-                <li key={item.id}>{item.name}</li>
-              ))}
-            </ul>
-            <Link to="/cart" className="font-semibold underline">
-              Open basket
-            </Link>
-          </div>
-        )}
+      {!catalog.isLoading && !catalog.error && invalidItems.length > 0 && (
+        <div
+          role="alert"
+          className="space-y-2 rounded-xl border border-amber-500 p-3 text-sm"
+        >
+          <p>
+            These bouquet designs changed or are no longer available. Remove
+            them from your basket and choose a design again.
+          </p>
+          <ul className="list-inside list-disc">
+            {invalidItems.map((item) => (
+              <li key={item.id}>{item.name}</li>
+            ))}
+          </ul>
+          <Link to="/cart" className="font-semibold underline">
+            Open basket
+          </Link>
+        </div>
+      )}
       {/* Pre-checkout Upsell: Suggest smaller bouquets */}
       {smallerSuggestions.length > 0 && !isBusy && (
         <div className="p-4 rounded-2xl border border-amber-200 dark:border-amber-900/50 bg-amber-50/60 dark:bg-amber-950/25 space-y-3">

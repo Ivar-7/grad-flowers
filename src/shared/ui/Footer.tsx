@@ -12,6 +12,7 @@ export function Footer() {
   const currentYear = new Date().getFullYear()
   const brand = useBrand()
   const footer = useSiteContent('footer')
+  const labels = useSiteContent('navigation')
   const { products } = useCatalog()
 
   return (
@@ -23,7 +24,10 @@ export function Footer() {
               to="/"
               className="group inline-flex items-center gap-2.5 text-neutral-900 dark:text-white font-bold text-lg"
             >
-              <BrandMark className="h-8 w-8 shadow-sm" iconClassName="h-4 w-4" />
+              <BrandMark
+                className="h-8 w-8 shadow-sm"
+                iconClassName="h-4 w-4"
+              />
               <span>{brand.name}</span>
             </Link>
             <p className="text-sm text-neutral-600 dark:text-neutral-400 max-w-sm leading-relaxed">
@@ -43,7 +47,7 @@ export function Footer() {
 
           <div>
             <h4 className="text-xs font-bold uppercase tracking-wider text-neutral-900 dark:text-white mb-3">
-              Bouquet Menu
+              {labels.footerMenuTitle}
             </h4>
             <ul className="space-y-2 text-xs text-neutral-600 dark:text-neutral-400">
               {products.map((flower) => (
@@ -61,7 +65,7 @@ export function Footer() {
                   to="/build"
                   className="font-semibold transition-colors hover:text-rose-600 dark:hover:text-white"
                 >
-                  Build your own bouquet
+                  {labels.footerBuild}
                 </Link>
               </li>
             </ul>
@@ -69,7 +73,7 @@ export function Footer() {
 
           <div>
             <h4 className="text-xs font-bold uppercase tracking-wider text-neutral-900 dark:text-white mb-3">
-              Orders &amp; Support
+              {labels.footerSupportTitle}
             </h4>
             <ul className="space-y-2 text-xs text-neutral-600 dark:text-neutral-400">
               <li>
@@ -77,7 +81,7 @@ export function Footer() {
                   to="/orders"
                   className="hover:text-rose-600 dark:hover:text-white transition-colors"
                 >
-                  My Orders &amp; Collection Pass
+                  {labels.footerOrders}
                 </Link>
               </li>
               <li>
@@ -85,7 +89,7 @@ export function Footer() {
                   to="/guide"
                   className="hover:text-rose-600 dark:hover:text-white transition-colors"
                 >
-                  Know Your Flowers
+                  {labels.footerGuide}
                 </Link>
               </li>
               <li>
@@ -93,7 +97,7 @@ export function Footer() {
                   to="/reviews"
                   className="hover:text-rose-600 dark:hover:text-white transition-colors"
                 >
-                  Reviews
+                  {labels.footerReviews}
                 </Link>
               </li>
               <li>

@@ -8,7 +8,7 @@ export const UpsertSellerSchema = z.object({
     .toLowerCase()
     .regex(
       /^[a-z0-9_-]{2,32}$/,
-      'Referral code must be 2–32 lowercase letters, numbers, or hyphens (e.g. petti)',
+      'Referral code must be 2–32 lowercase letters, numbers, or hyphens (e.g. codes)',
     ),
   name: z.string().trim().min(2, 'Agent or seller name is required').max(80),
   phone: z

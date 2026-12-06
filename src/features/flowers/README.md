@@ -2,26 +2,34 @@
 
 ## Overview
 
-The Flowers feature manages seven graduation bouquet categories, design galleries, Candy upgrades, and QR message cards.
+The catalogue: the seven official bouquets, the designs that can be ordered as
+each of them, Candy upgrades, and the search and filters on `/flowers`.
 
-## Official Price List
+## Pricing
 
-The client and payment functions use the price ranges in `functions/src/app/catalog.ts`. Each design has a price within its category's range. Staff can upload a photo, edit a design, and change its publication status under the Bouquet Catalog tab. Published Mini, Classic, and Premium designs can also be ordered with the corresponding Candy upgrade.
+The seven bouquets and their price bands live in `functions/src/app/catalog.ts`
+and are shared with the payment functions. An admin can change the bands and the
+copy and photo of each bouquet (`siteContent/pricing`, `flowers/{id}`); the
+server re-prices every order from that data. A design's price must be inside its
+bouquet's band to be listed. Published Mini, Classic and Premium designs can
+also be ordered with the matching Candy upgrade.
 
 ## Architecture
 
-- `types/`:
-  - `flower.types.ts`: Domain models (`Flower`, `FlowerCategory`, `FlowerSortOption`).
-  - `flower.schema.ts`: Zod schema validating external data boundaries.
+- `types/`: `flower.types.ts` (`Flower`, `FlowerCategory`), `flower.schema.ts`
+  (admin overrides), `design.types.ts` and `design.schema.ts`.
 - `api/`:
-  - `flowers.api.ts`: Firestore integration with schema verification, admin-only product/photo management, and the official category fallback.
-  - `designs.api.ts`: Firestore subscriptions and saves for bouquet designs.
+  - `flower-catalog.ts`: builds the seven products from the defaults, the admin
+    overrides and the live price bands (`buildProducts`).
+  - `flowers.api.ts`: reads and saves the admin overrides for each bouquet.
+  - `designs.api.ts`: subscriptions and saves for designs.
 - `state/`:
-  - `useFlowers.ts`: Separates remote Firestore data from client-side search/filter/sort interactions.
-- `components/`:
-  - `FlowerCard.tsx`: Product card with a price range, Candy upgrade toggle, and 60-second order trigger.
-  - `FlowerFilter.tsx`: Search input, category pills, and sort selector.
-  - `FlowerGrid.tsx`: State orchestrator for loading, error, empty, and success views.
-- `pages/`:
-  - `FlowersPage.tsx`: Catalog route page with official price list banner.
-  - `FlowerDetailPage.tsx`: Bouquet category and design-first order form.
+  - `CatalogProvider.tsx` / `useCatalog.ts`: the live catalogue shared by the
+    whole app (`products`, `designs`, loading and error state).
+  - `catalogFilters.ts`: pure search, filter and sort logic (text, tier, price
+    range, ceremony, availability, sort). `useCatalogFilters.ts` keeps the
+    filters in the URL so any search can be shared or bookmarked.
+- `components/`: `FlowerFilter` (search and filters), `FlowerGrid`,
+  `FlowerCard`, `DesignCard`, `DesignGallery`, `BouquetOrderForm`.
+- `pages/`: `FlowersPage` (`/flowers`) and `FlowerDetailPage` (`/flowers/:id`,
+  with its reviews).

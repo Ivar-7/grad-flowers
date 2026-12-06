@@ -63,7 +63,12 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
-function wholeNumber(value: unknown, fallback: number, min: number, max: number) {
+function wholeNumber(
+  value: unknown,
+  fallback: number,
+  min: number,
+  max: number,
+) {
   return typeof value === 'number' &&
     Number.isInteger(value) &&
     value >= min &&
@@ -95,7 +100,12 @@ function resolveCustomRules(raw: unknown): CustomBouquetRules {
   const source = isRecord(raw) ? raw : {}
   const defaults = DEFAULT_PRICING.custom
   const minStems = wholeNumber(source.minStems, defaults.minStems, 1, 200)
-  const maxStems = wholeNumber(source.maxStems, defaults.maxStems, minStems, 300)
+  const maxStems = wholeNumber(
+    source.maxStems,
+    defaults.maxStems,
+    minStems,
+    300,
+  )
   return {
     minStems,
     maxStems,

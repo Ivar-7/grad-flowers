@@ -26,9 +26,7 @@ export function OrderCta() {
             {cta.titleLead}{' '}
             <em className="block text-amber-200">{cta.titleEmphasis}</em>
           </h2>
-          <p className="mt-5 text-lg text-neutral-200">
-            {cta.body}
-          </p>
+          <p className="mt-5 text-lg text-neutral-200">{cta.body}</p>
         </div>
 
         <button

@@ -39,8 +39,12 @@ export function ReviewsSection() {
             {stats.count > 0 && (
               <p className="flex items-center gap-2 text-sm text-neutral-700 dark:text-neutral-300">
                 <StarRating value={stats.average} />
-                <span className="font-semibold">{stats.average.toFixed(1)}</span>
-                <span>from {stats.count} review{stats.count === 1 ? '' : 's'}</span>
+                <span className="font-semibold">
+                  {stats.average.toFixed(1)}
+                </span>
+                <span>
+                  from {stats.count} review{stats.count === 1 ? '' : 's'}
+                </span>
               </p>
             )}
             <Link

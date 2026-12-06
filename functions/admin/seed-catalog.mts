@@ -32,7 +32,9 @@ async function seed(
     await reference.set(data)
     added += 1
   }
-  console.log(`${collection.padEnd(15)} ${added} written, ${skipped} left as they were`)
+  console.log(
+    `${collection.padEnd(15)} ${added} written, ${skipped} left as they were`,
+  )
 }
 
 console.log(`Seeding ${projectId}${force ? ' (overwriting)' : ''}`)

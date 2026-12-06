@@ -10,7 +10,11 @@ const EDITABLE = SECTION_ORDER.filter((id) => id !== 'pricing')
 
 /** Pick a block of site copy to edit. */
 export function SiteContentTab() {
-  const { customised } = useRequiredContext(ContentContext, 'SiteContentTab', 'ContentProvider')
+  const { customised } = useRequiredContext(
+    ContentContext,
+    'SiteContentTab',
+    'ContentProvider',
+  )
   const [selected, setSelected] = useState<SectionId>(EDITABLE[0]!)
 
   return (
@@ -32,7 +36,10 @@ export function SiteContentTab() {
               >
                 {SECTION_META[id].label}
                 {customised.has(id) && (
-                  <span className="size-2 shrink-0 rounded-full bg-emerald-500" title="Edited" />
+                  <span
+                    className="size-2 shrink-0 rounded-full bg-emerald-500"
+                    title="Edited"
+                  />
                 )}
               </button>
             </li>

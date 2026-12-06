@@ -206,6 +206,11 @@ export function OrdersPage() {
                         <strong>{item.quantity}×</strong> {item.name}
                         {item.graduandTag && ` · ${item.graduandTag}`}
                         {item.ribbonColor && ` · ${item.ribbonColor} ribbon`}
+                        {item.custom && item.whatsInIt && (
+                          <span className="block text-neutral-500 dark:text-neutral-400">
+                            {item.whatsInIt}
+                          </span>
+                        )}
                       </span>
                     </div>
                     <span className="font-semibold text-neutral-900 dark:text-white">

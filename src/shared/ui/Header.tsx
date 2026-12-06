@@ -12,7 +12,11 @@ import {
 import { useAuth } from '@/features/auth/state/useAuth'
 import { useCart } from '@/features/cart/state/useCart'
 import { useReferral } from '@/shared/referral/useReferral'
-import { useBrand } from '@/features/content/state/useSiteContent'
+import {
+  useBrand,
+  useSiteContent,
+} from '@/features/content/state/useSiteContent'
+import type { SectionData } from '@/features/content/types/content.schema'
 import { ThemeToggle } from '../theme/ThemeToggle'
 import { cn } from '../utils/cn'
 import { BrandMark } from './BrandMark'
@@ -26,38 +30,42 @@ interface NavItem {
   end?: boolean
 }
 
-const NAV_ITEMS: readonly NavItem[] = [
-  { to: '/', label: 'Home', end: true },
-  { to: '/flowers', label: 'Bouquets' },
-  { to: '/build', label: 'Build Your Own' },
-  { to: '/guide', label: 'Flower Guide' },
-  { to: '/reviews', label: 'Reviews' },
-  {
-    to: '/orders',
-    label: 'My Orders',
-    mobileLabel: 'My Orders & Pass',
-    icon: Package,
-  },
-]
+function buildNavItems(labels: SectionData<'navigation'>): NavItem[] {
+  return [
+    { to: '/', label: labels.home, end: true },
+    { to: '/flowers', label: labels.bouquets },
+    { to: '/build', label: labels.build },
+    { to: '/guide', label: labels.guide },
+    { to: '/reviews', label: labels.reviews },
+    {
+      to: '/orders',
+      label: labels.orders,
+      mobileLabel: labels.ordersMobile,
+      icon: Package,
+    },
+  ]
+}
 
 export function Header() {
   const { user, isAuthenticated, isAdmin } = useAuth()
   const { itemCount, openDrawer, openQuickOrder } = useCart()
   const { referrer } = useReferral()
   const brand = useBrand()
+  const labels = useSiteContent('navigation')
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
 
   const navLinkClass = ({ isActive }: { isActive: boolean }) =>
     cn(
-      'text-sm font-medium transition-colors px-3 py-1.5 rounded-lg',
+      'whitespace-nowrap text-sm font-medium transition-colors px-3 py-1.5 rounded-lg',
       isActive
         ? 'text-rose-600 dark:text-rose-400 bg-rose-50/70 dark:bg-rose-950/40 font-semibold'
         : 'text-neutral-600 hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-neutral-800',
     )
 
+  const baseNavItems = buildNavItems(labels)
   const navItems: readonly NavItem[] = isAdmin
-    ? [...NAV_ITEMS, { to: '/admin', label: 'Admin', icon: Settings }]
-    : NAV_ITEMS
+    ? [...baseNavItems, { to: '/admin', label: 'Admin', icon: Settings }]
+    : baseNavItems
 
   const displayName =
     user?.displayName || user?.email?.split('@')[0] || 'Graduate'
@@ -74,7 +82,7 @@ export function Header() {
         <div className="flex items-center gap-6">
           <Link
             to="/"
-            className="group flex items-center gap-2.5 text-neutral-900 dark:text-white font-bold text-lg tracking-tight"
+            className="group flex items-center gap-2.5 whitespace-nowrap text-neutral-900 dark:text-white font-bold text-lg tracking-tight"
           >
             <BrandMark
               className="relative h-9 w-9 shadow-md transition-transform duration-200 group-hover:scale-105"
@@ -88,7 +96,7 @@ export function Header() {
             </span>
           </Link>
 
-          <nav className="hidden lg:flex items-center gap-1">
+          <nav className="hidden xl:flex items-center gap-1">
             {navItems.map(({ to, label, icon: Icon, end }) => (
               <NavLink key={to} to={to} end={end} className={navLinkClass}>
                 {Icon ? (
@@ -111,7 +119,7 @@ export function Header() {
             onClick={() => openQuickOrder()}
             className="hidden sm:inline-flex items-center rounded-xl bg-rose-600 hover:bg-rose-700 px-4 py-2 text-sm font-semibold text-white shadow-xs transition-colors cursor-pointer"
           >
-            Order in 60s
+            {labels.orderButton}
           </button>
 
           {/* Cart Trigger Button */}
@@ -151,7 +159,7 @@ export function Header() {
                   {displayName.slice(0, 1).toUpperCase()}
                 </span>
               )}
-              <span className="hidden lg:inline max-w-28 truncate">
+              <span className="hidden 2xl:inline max-w-28 truncate">
                 {displayName}
               </span>
             </NavLink>
@@ -166,7 +174,7 @@ export function Header() {
             aria-label={
               isMobileMenuOpen ? 'Close navigation' : 'Open navigation'
             }
-            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-100 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800 lg:hidden cursor-pointer"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-100 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800 xl:hidden cursor-pointer"
           >
             {isMobileMenuOpen ? (
               <X className="h-4 w-4" />
@@ -185,7 +193,7 @@ export function Header() {
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
             transition={{ duration: 0.18 }}
-            className="border-t border-neutral-200 bg-white px-4 py-3 dark:border-neutral-800 dark:bg-neutral-950 lg:hidden overflow-hidden"
+            className="border-t border-neutral-200 bg-white px-4 py-3 dark:border-neutral-800 dark:bg-neutral-950 xl:hidden overflow-hidden"
           >
             <div className="mx-auto flex max-w-7xl flex-col gap-1">
               {referrerBadge && (

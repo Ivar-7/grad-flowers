@@ -26,7 +26,11 @@ export const ReviewSchema = z.object({
   target: z.string().trim().min(1).max(40),
   rating: z.number().int().min(1).max(5),
   title: z.string().trim().max(80).default(''),
-  body: z.string().trim().min(10, 'Tell us a little more (10+ characters)').max(1000),
+  body: z
+    .string()
+    .trim()
+    .min(10, 'Tell us a little more (10+ characters)')
+    .max(1000),
   status: z.enum(REVIEW_STATUSES),
   reply: z.string().trim().max(500).default(''),
   featured: z.boolean().default(false),

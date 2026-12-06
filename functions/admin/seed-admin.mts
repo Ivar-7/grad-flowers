@@ -70,7 +70,7 @@ await db
       displayName: existing?.displayName ?? DISPLAY_NAME,
       photoURL: existing?.photoURL ?? null,
       role: 'admin',
-      createdAt: profile.exists ? profile.data()?.createdAt ?? now : now,
+      createdAt: profile.exists ? (profile.data()?.createdAt ?? now) : now,
       updatedAt: now,
     },
     { merge: true },
@@ -80,7 +80,9 @@ console.log(`\nProject:  ${projectId}`)
 console.log(`Admin:    ${email}  (uid ${uid})`)
 if (password) {
   console.log(`Password: ${password}`)
-  console.log('\nSave this password now. It is not stored anywhere and is not shown again.')
+  console.log(
+    '\nSave this password now. It is not stored anywhere and is not shown again.',
+  )
 } else {
   console.log(
     'Password: unchanged (the account already existed). Add --reset-password to set a new one.',

@@ -21,7 +21,8 @@ export function useBrand() {
     buildWhatsAppUrl: (message?: string) =>
       whatsAppUrl(
         brand.whatsappNumber,
-        message ?? `Hi ${brand.name}, I would like to ask about graduation bouquets.`,
+        message ??
+          `Hi ${brand.name}, I would like to ask about graduation bouquets.`,
       ),
   }
 }

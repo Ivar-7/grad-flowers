@@ -156,11 +156,19 @@ functions/
 ├── src/
 │   ├── index.ts                                # Exports all functions
 │   ├── app/
+│   │   ├── catalog.ts                          # Official bouquets and price bands; dependency-free, also imported by the web app
+│   │   ├── pricing.ts                          # Server-side pricing of designs and custom bouquets from Firestore
+│   │   ├── shared.ts                           # Helpers shared by the payment functions
 │   │   └── onPaymentConfirmed.ts               # Generic post-payment Firestore bridge, shared across providers
 │   ├── payhero/
 │   │   ├── config.ts                           # PayHero base URL, env helpers, secret verification
 │   │   ├── startPayheroPayment.ts              # onCall — initiates an STK push via PayHero
 │   │   └── confirmPayheroPayment.ts            # payheroCallback (webhook) + checkPaymentStatus (polling)
+├── admin/                              # Admin seed scripts (not deployed; see below)
+│   ├── firebase.mts                    # Loads service-account.json (git-ignored) and exports the Admin SDK
+│   ├── seed-admin.mts                  # Creates or promotes the admin user
+│   ├── seed-catalog.mts                # Writes the starter flowers, builder options and designs
+│   └── seed-data.mts                   # The starter data (also used by the admin "Load starter items" button)
 ├── lib/                                # Compiled JS output (git-ignored)
 ├── .env                                # Local env vars (git-ignored)
 ├── .env.example                        # Template for .env
@@ -234,3 +242,28 @@ being sent:
 | `07xxxxxxxx`   | `07xxxxxxxx` (unchanged) |
 
 Valid formats after normalisation must match `07xxxxxxxx` or `01xxxxxxxx`.
+
+---
+
+## Admin seed scripts
+
+`admin/` holds scripts that run on your machine with the Admin SDK. They are
+never deployed. They need a service-account key saved as
+`admin/service-account.json` (git-ignored, never commit it). Always pass
+`--project <id>` so a script refuses to run against the wrong project.
+
+```bash
+# Create (or promote) the admin and print a random password once
+npm run admin:seed-admin -- --project <project-id>
+npm run admin:seed-admin -- --project <project-id> --email you@example.com
+npm run admin:seed-admin -- --project <project-id> --email you@example.com --reset-password
+
+# Write the starter flowers, builder options and designs (never overwrites unless --force)
+npm run admin:seed-catalog -- --project <project-id>
+
+# Typecheck the scripts
+npm run admin:typecheck
+```
+
+The admin account is a normal Firebase Auth user plus a `users/{uid}` document
+with `role: "admin"`, which is what `firestore.rules` and `storage.rules` check.

@@ -11,7 +11,11 @@ interface StarRatingProps {
 }
 
 /** Read-only stars, with the rating spoken for screen readers. */
-export function StarRating({ value, className, starClassName }: StarRatingProps) {
+export function StarRating({
+  value,
+  className,
+  starClassName,
+}: StarRatingProps) {
   return (
     <span
       role="img"
@@ -44,7 +48,11 @@ interface StarInputProps {
 /** Click-to-rate stars, built as a radio group so keyboards and screen readers work. */
 export function StarInput({ value, onChange, label }: StarInputProps) {
   return (
-    <div role="radiogroup" aria-label={label} className="flex items-center gap-1">
+    <div
+      role="radiogroup"
+      aria-label={label}
+      className="flex items-center gap-1"
+    >
       {STARS.map((star) => (
         <button
           key={star}

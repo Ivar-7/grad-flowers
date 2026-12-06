@@ -44,7 +44,8 @@ function safeId(value: unknown): string {
 
 /** Reads only the ids and counts from a custom bouquet; prices always come from the catalog. */
 function parseCustomSpec(raw: unknown, config: PricingConfig): CustomSpec {
-  if (!raw || typeof raw !== 'object') throw new Error('Missing custom bouquet.')
+  if (!raw || typeof raw !== 'object')
+    throw new Error('Missing custom bouquet.')
   const { stems, wrapId, extraIds } = raw as Record<string, unknown>
   if (
     !Array.isArray(stems) ||
@@ -72,7 +73,10 @@ function parseCustomSpec(raw: unknown, config: PricingConfig): CustomSpec {
     stemTotal += quantity
     return { id: stemId, quantity }
   })
-  if (stemTotal < config.custom.minStems || stemTotal > config.custom.maxStems) {
+  if (
+    stemTotal < config.custom.minStems ||
+    stemTotal > config.custom.maxStems
+  ) {
     throw new Error('Custom bouquet stem count is out of range.')
   }
 
@@ -165,7 +169,8 @@ function priceCustomBouquet(
   }
 
   if (spec.wrapId) unitPrice += activeOption(catalog, spec.wrapId, 'wrap')
-  for (const id of spec.extraIds) unitPrice += activeOption(catalog, id, 'extra')
+  for (const id of spec.extraIds)
+    unitPrice += activeOption(catalog, id, 'extra')
 
   return { unitPrice, inStock }
 }
@@ -203,7 +208,9 @@ export async function computeAuthoritativeOrderTotal(
     item.flowerId === CUSTOM_PRODUCT_ID
   const catalogItems = items.filter((item) => !isCustom(item))
   const customSpecs = new Map(
-    items.filter(isCustom).map((item) => [item, parseCustomSpec(item.custom, config)]),
+    items
+      .filter(isCustom)
+      .map((item) => [item, parseCustomSpec(item.custom, config)]),
   )
 
   const flowerIds = [

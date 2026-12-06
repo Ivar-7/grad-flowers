@@ -5,17 +5,19 @@
 The storefront landing page for Azuri Flowers. Its one job is to get a
 visitor from "what is this?" to the 60-second M-Pesa order modal.
 
-Section order: hero → menu → how it works → graduation calendar → joke of the
-day → FAQ → custom bouquet quote → closing call to action.
+Section order: hero → menu → how it works → graduation calendar → "Know your
+flowers" teaser → ribbon picker (when enabled) → customer reviews → joke of the
+day → FAQ → "build your own" promo → closing call to action.
 
 ## Data
 
-- `pages/HomePage.tsx` loads the catalogue once (`useFlowers`) and the upcoming
-  ceremonies once (`useUpcomingGraduations`), then passes both down. Sections
-  never fetch on their own.
-- Prices, product names and station details always come from the catalogue and
-  `KENYAN_PICKUP_STATIONS`. Do not hard-code them in section copy.
-- Photos are stock placeholders. Replace them with photos of the real bouquets.
+- `pages/HomePage.tsx` reads the live bouquet catalogue (`useCatalog`) and the
+  upcoming ceremonies (`useUpcomingGraduations`) once and passes them down.
+- All copy, photos and the pickup stations come from the admin-editable
+  `siteContent` documents (`features/content`) via `useSiteContent`; the bundled
+  defaults are used until an admin changes them. Do not hard-code copy,
+  prices, product names or station details in a section.
+- Prices come from the catalogue, never from section copy.
 
 ## Components
 
@@ -28,8 +30,11 @@ day → FAQ → custom bouquet quote → closing call to action.
   `SITE_CONFIG.ribbonSelectionEnabled`.
 - `JokeSection.tsx`: tap-through campus joke card.
 - `FaqSection.tsx`: accordion of ordering questions.
-- `CustomBouquetSection.tsx`: WhatsApp form for custom bouquet quotes.
+- `BuilderPromoSection.tsx`: pitch for the custom bouquet builder (`/build`).
 - `OrderCta.tsx`: closing call to action.
+
+The guide teaser and the reviews strip live in their own features
+(`features/guide`, `features/reviews`).
 
 ## State
 

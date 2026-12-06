@@ -18,7 +18,11 @@ interface ReviewCardProps {
   className?: string
 }
 
-export function ReviewCard({ review, targetLabel, className }: ReviewCardProps) {
+export function ReviewCard({
+  review,
+  targetLabel,
+  className,
+}: ReviewCardProps) {
   const brand = useBrand()
   return (
     <article

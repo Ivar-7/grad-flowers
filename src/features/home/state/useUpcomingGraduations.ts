@@ -48,13 +48,14 @@ export function listUpcomingGraduations(
   stations: readonly PickupStation[],
   now = Date.now(),
 ): UpcomingGraduation[] {
-  return stations.map((station) => {
-    const startsAt = Date.parse(
-      `${station.nextGraduationDate}T${station.startsAtLocal || '08:00'}:00+03:00`,
-    )
-    const endsAt = Date.parse(`${station.nextGraduationDate}T18:00:00+03:00`)
-    return { station, startsAt, endsAt }
-  })
+  return stations
+    .map((station) => {
+      const startsAt = Date.parse(
+        `${station.nextGraduationDate}T${station.startsAtLocal || '08:00'}:00+03:00`,
+      )
+      const endsAt = Date.parse(`${station.nextGraduationDate}T18:00:00+03:00`)
+      return { station, startsAt, endsAt }
+    })
     .filter(({ endsAt }) => endsAt > now)
     .sort((a, b) => a.startsAt - b.startsAt)
     .map(({ station, startsAt }) => ({

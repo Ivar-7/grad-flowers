@@ -29,13 +29,20 @@ type TabId = (typeof TABS)[number]['id']
 const REVIEWS_CONTEXT = { feature: 'admin', action: 'watchAllReviews' }
 
 function Overview({ onOpen }: { onOpen: (tab: TabId) => void }) {
-  const reviews = useLiveList(watchAllReviews, REVIEWS_CONTEXT, 'Could not load reviews.')
-  const pending = reviews.items.filter((review) => review.status === 'pending').length
+  const reviews = useLiveList(
+    watchAllReviews,
+    REVIEWS_CONTEXT,
+    'Could not load reviews.',
+  )
+  const pending = reviews.items.filter(
+    (review) => review.status === 'pending',
+  ).length
 
   return (
     <div className="space-y-6">
       <p className="max-w-2xl text-neutral-700 dark:text-neutral-300">
-        Everything customers see can be changed from here. Changes go live as soon as you save.
+        Everything customers see can be changed from here. Changes go live as
+        soon as you save.
       </p>
       <ul className="grid gap-4 sm:grid-cols-2">
         {TABS.filter((tab) => tab.id !== 'overview').map((tab) => (
@@ -45,7 +52,9 @@ function Overview({ onOpen }: { onOpen: (tab: TabId) => void }) {
               onClick={() => onOpen(tab.id)}
               className="w-full cursor-pointer rounded-2xl border border-neutral-200 p-5 text-left transition-colors hover:border-rose-400 focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:outline-none dark:border-neutral-800 dark:hover:border-rose-500"
             >
-              <span className="font-semibold text-neutral-900 dark:text-white">{tab.label}</span>
+              <span className="font-semibold text-neutral-900 dark:text-white">
+                {tab.label}
+              </span>
               {tab.id === 'reviews' && pending > 0 && (
                 <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
                   {pending} waiting
@@ -57,7 +66,10 @@ function Overview({ onOpen }: { onOpen: (tab: TabId) => void }) {
       </ul>
       <p className="text-sm text-neutral-600 dark:text-neutral-400">
         Looking for orders and payouts? Open the{' '}
-        <Link to="/staff" className="font-semibold text-rose-700 underline dark:text-rose-400">
+        <Link
+          to="/staff"
+          className="font-semibold text-rose-700 underline dark:text-rose-400"
+        >
           staff dashboard
         </Link>
         .
@@ -72,7 +84,8 @@ export function AdminPage() {
   const requested = searchParams.get('tab')
   const tab: TabId = TABS.find(({ id }) => id === requested)?.id ?? 'overview'
 
-  if (isLoading) return <LoadingState message="Checking your access..." fullPage />
+  if (isLoading)
+    return <LoadingState message="Checking your access..." fullPage />
 
   if (!user || !isAdmin) {
     return (
@@ -96,13 +109,20 @@ export function AdminPage() {
     )
   }
 
-  const open = (next: TabId) => setSearchParams(next === 'overview' ? {} : { tab: next })
+  const open = (next: TabId) =>
+    setSearchParams(next === 'overview' ? {} : { tab: next })
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
-      <h1 className="font-display text-4xl font-semibold tracking-tight">Admin</h1>
+      <h1 className="font-display text-4xl font-semibold tracking-tight">
+        Admin
+      </h1>
 
-      <div role="tablist" aria-label="Admin sections" className="mt-6 flex flex-wrap gap-2 border-b border-neutral-200 pb-4 dark:border-neutral-800">
+      <div
+        role="tablist"
+        aria-label="Admin sections"
+        className="mt-6 flex flex-wrap gap-2 border-b border-neutral-200 pb-4 dark:border-neutral-800"
+      >
         {TABS.map(({ id, label }) => (
           <button
             key={id}

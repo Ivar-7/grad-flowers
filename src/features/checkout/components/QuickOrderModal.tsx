@@ -226,9 +226,7 @@ function QuickOrderModalDialog({
     }
     if (
       !isDelivery &&
-      !currentGraduations().some(
-        (station) => station.id === activeStation.id,
-      )
+      !currentGraduations().some((station) => station.id === activeStation.id)
     ) {
       setFormError(
         'This ceremony has ended. Choose an upcoming ceremony or address delivery.',

@@ -10,7 +10,13 @@ const FIELDS: FieldSpec[] = [
   { kind: 'text', key: 'name', label: 'Name' },
   { kind: 'text', key: 'whatsInIt', label: 'What’s in it (one line)' },
   { kind: 'textarea', key: 'description', label: 'Description', rows: 4 },
-  { kind: 'image', label: 'Photo', folder: 'flowers', urlKey: 'imageUrl', altKey: 'imageAlt' },
+  {
+    kind: 'image',
+    label: 'Photo',
+    folder: 'flowers',
+    urlKey: 'imageUrl',
+    altKey: 'imageAlt',
+  },
   { kind: 'boolean', key: 'isFeatured', label: 'Feature this bouquet' },
   {
     kind: 'boolean',
@@ -51,8 +57,12 @@ export function ProductsManager() {
           subtitle: product ? formatFlowerRange(product) : undefined,
           imageUrl: String(item.imageUrl),
           badges: [
-            ...(item.inStock ? [] : [{ label: 'Sold out', tone: 'warning' as const }]),
-            ...(originals.get(item.id)?.name !== item.name ? [{ label: 'Edited' }] : []),
+            ...(item.inStock
+              ? []
+              : [{ label: 'Sold out', tone: 'warning' as const }]),
+            ...(originals.get(item.id)?.name !== item.name
+              ? [{ label: 'Edited' }]
+              : []),
           ],
         }
       }}

@@ -309,7 +309,10 @@ export function FlowerFilter({
             />
           </div>
           {rangeIsEmpty && (
-            <p role="alert" className="mt-1.5 text-xs text-rose-700 dark:text-rose-400">
+            <p
+              role="alert"
+              className="mt-1.5 text-xs text-rose-700 dark:text-rose-400"
+            >
               The lowest price is above the highest. Swap them to see results.
             </p>
           )}

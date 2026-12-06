@@ -21,7 +21,9 @@ function asText(value: unknown): string {
 
 function Help({ text }: { text?: string }) {
   return text ? (
-    <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">{text}</p>
+    <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
+      {text}
+    </p>
   ) : null
 }
 
@@ -57,7 +59,8 @@ interface FieldControlProps {
 }
 
 function FieldControl({ id, spec, value, onChange }: FieldControlProps) {
-  const set = (key: string, next: unknown) => onChange({ ...value, [key]: next })
+  const set = (key: string, next: unknown) =>
+    onChange({ ...value, [key]: next })
 
   switch (spec.kind) {
     case 'text': {
@@ -79,7 +82,9 @@ function FieldControl({ id, spec, value, onChange }: FieldControlProps) {
               )}
             />
             {spec.inputType === 'color' && (
-              <span className="text-xs text-neutral-500 tabular-nums">{text}</span>
+              <span className="text-xs text-neutral-500 tabular-nums">
+                {text}
+              </span>
             )}
           </div>
           <Help text={spec.help} />
@@ -118,7 +123,9 @@ function FieldControl({ id, spec, value, onChange }: FieldControlProps) {
               onChange={(event) =>
                 set(
                   spec.key,
-                  event.target.value === '' ? undefined : Number(event.target.value),
+                  event.target.value === ''
+                    ? undefined
+                    : Number(event.target.value),
                 )
               }
               className={inputClass}
@@ -163,9 +170,9 @@ function FieldControl({ id, spec, value, onChange }: FieldControlProps) {
             onChange={(event) => set(spec.key, event.target.value)}
             className={inputClass}
           >
-            {!spec.options.some((option) => option.value === value[spec.key]) && (
-              <option value="">Choose…</option>
-            )}
+            {!spec.options.some(
+              (option) => option.value === value[spec.key],
+            ) && <option value="">Choose…</option>}
             {spec.options.map((option) => (
               <option key={option.value} value={option.value}>
                 {option.label}
@@ -221,7 +228,9 @@ function FieldControl({ id, spec, value, onChange }: FieldControlProps) {
               />
               <button
                 type="button"
-                onClick={() => replace(items.filter((_, position) => position !== index))}
+                onClick={() =>
+                  replace(items.filter((_, position) => position !== index))
+                }
                 aria-label={`Remove ${spec.itemLabel.toLowerCase()} ${index + 1}`}
                 className="cursor-pointer rounded-lg p-2 text-neutral-500 hover:text-red-600"
               >

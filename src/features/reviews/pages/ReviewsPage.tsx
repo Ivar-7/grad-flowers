@@ -116,7 +116,8 @@ export function ReviewsPage() {
                     onClick={() => setFilters({ ...filters, rating })}
                     className={chipClass(filters.rating === rating)}
                   >
-                    {rating} star{rating === 1 ? '' : 's'} ({stats.distribution[rating]})
+                    {rating} star{rating === 1 ? '' : 's'} (
+                    {stats.distribution[rating]})
                   </button>
                 ))}
               </div>
@@ -168,7 +169,10 @@ export function ReviewsPage() {
                   <button
                     type="button"
                     onClick={() =>
-                      setFilters({ ...DEFAULT_REVIEW_FILTERS, sort: filters.sort })
+                      setFilters({
+                        ...DEFAULT_REVIEW_FILTERS,
+                        sort: filters.sort,
+                      })
                     }
                     className="cursor-pointer text-xs font-semibold text-neutral-700 underline underline-offset-4 hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-white"
                   >

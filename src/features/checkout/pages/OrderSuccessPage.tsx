@@ -450,6 +450,16 @@ export function OrderSuccessPage() {
         </div>
       </Card>
 
+      <p className="mb-8 text-center text-sm text-neutral-600 dark:text-neutral-400">
+        Happy with your order?{' '}
+        <Link
+          to="/reviews?write=1"
+          className="font-semibold text-rose-700 underline underline-offset-4 dark:text-rose-400"
+        >
+          Leave a review
+        </Link>
+      </p>
+
       <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
         <button
           type="button"

@@ -1,8 +1,15 @@
 import { useState } from 'react'
 import { Star, Trash2 } from 'lucide-react'
-import { deleteReview, moderateReview, watchAllReviews } from '@/features/reviews/api/reviews.api'
+import {
+  deleteReview,
+  moderateReview,
+  watchAllReviews,
+} from '@/features/reviews/api/reviews.api'
 import { StarRating } from '@/features/reviews/components/StarRating'
-import type { Review, ReviewStatus } from '@/features/reviews/types/review.schema'
+import type {
+  Review,
+  ReviewStatus,
+} from '@/features/reviews/types/review.schema'
 import { ErrorState } from '@/shared/errors/ErrorState'
 import { logError } from '@/shared/errors/error-logger'
 import { normalizeError } from '@/shared/errors/error-normalizer'
@@ -72,18 +79,24 @@ function ReviewRow({ review }: { review: Review }) {
           {review.featured && <Badge variant="purple">Featured</Badge>}
         </div>
         <span className="text-xs text-neutral-500">
-          {new Date(review.createdAt).toLocaleDateString('en-KE')} · {review.target}
+          {new Date(review.createdAt).toLocaleDateString('en-KE')} ·{' '}
+          {review.target}
         </span>
       </div>
 
       <div>
         {review.title && <p className="font-semibold">{review.title}</p>}
-        <p className="whitespace-pre-line text-neutral-700 dark:text-neutral-300">{review.body}</p>
+        <p className="whitespace-pre-line text-neutral-700 dark:text-neutral-300">
+          {review.body}
+        </p>
         <p className="mt-1 text-sm font-medium">{review.authorName}</p>
       </div>
 
       <div>
-        <label htmlFor={`reply-${review.id}`} className="mb-1 block text-xs font-semibold text-neutral-700 dark:text-neutral-300">
+        <label
+          htmlFor={`reply-${review.id}`}
+          className="mb-1 block text-xs font-semibold text-neutral-700 dark:text-neutral-300"
+        >
           Public reply (optional)
         </label>
         <textarea
@@ -100,12 +113,21 @@ function ReviewRow({ review }: { review: Review }) {
 
       <div className="flex flex-wrap items-center gap-2">
         {review.status !== 'approved' && (
-          <Button size="sm" disabled={isBusy} onClick={() => change({ status: 'approved' })}>
+          <Button
+            size="sm"
+            disabled={isBusy}
+            onClick={() => change({ status: 'approved' })}
+          >
             Approve
           </Button>
         )}
         {review.status !== 'rejected' && (
-          <Button size="sm" variant="outline" disabled={isBusy} onClick={() => change({ status: 'rejected' })}>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={isBusy}
+            onClick={() => change({ status: 'rejected' })}
+          >
             Reject
           </Button>
         )}
@@ -115,7 +137,15 @@ function ReviewRow({ review }: { review: Review }) {
             variant="outline"
             disabled={isBusy}
             onClick={() => change({ featured: !review.featured })}
-            leftIcon={<Star className={cn('size-3.5', review.featured && 'fill-amber-400 text-amber-400')} aria-hidden="true" />}
+            leftIcon={
+              <Star
+                className={cn(
+                  'size-3.5',
+                  review.featured && 'fill-amber-400 text-amber-400',
+                )}
+                aria-hidden="true"
+              />
+            }
           >
             {review.featured ? 'Unfeature' : 'Feature on home page'}
           </Button>
@@ -146,7 +176,10 @@ function ReviewRow({ review }: { review: Review }) {
           leftIcon={<Trash2 className="size-3.5" aria-hidden="true" />}
           onClick={() => {
             if (window.confirm('Delete this review for good?'))
-              void run(() => deleteReview(review.id), 'Could not delete this review.')
+              void run(
+                () => deleteReview(review.id),
+                'Could not delete this review.',
+              )
           }}
         >
           Delete
@@ -166,15 +199,31 @@ export function ReviewsModeration() {
 
   if (isLoading) return <LoadingState message="Loading reviews..." />
   if (error)
-    return <ErrorState error={error} title="Could not load reviews" onRetry={retry} actionLabel="Try again" />
+    return (
+      <ErrorState
+        error={error}
+        title="Could not load reviews"
+        onRetry={retry}
+        actionLabel="Try again"
+      />
+    )
 
   const count = (id: Filter) =>
-    id === 'all' ? items.length : items.filter((review) => review.status === id).length
-  const shown = filter === 'all' ? items : items.filter((review) => review.status === filter)
+    id === 'all'
+      ? items.length
+      : items.filter((review) => review.status === id).length
+  const shown =
+    filter === 'all'
+      ? items
+      : items.filter((review) => review.status === filter)
 
   return (
     <div className="space-y-5">
-      <div role="group" aria-label="Show reviews" className="flex flex-wrap gap-2">
+      <div
+        role="group"
+        aria-label="Show reviews"
+        className="flex flex-wrap gap-2"
+      >
         {FILTERS.map(({ id, label }) => (
           <button
             key={id}
@@ -194,11 +243,17 @@ export function ReviewsModeration() {
       </div>
 
       {shown.length === 0 ? (
-        <EmptyState title="Nothing here" description="No reviews in this list." />
+        <EmptyState
+          title="Nothing here"
+          description="No reviews in this list."
+        />
       ) : (
         <ul className="space-y-4">
           {shown.map((review) => (
-            <ReviewRow key={`${review.id}-${review.status}-${review.reply}`} review={review} />
+            <ReviewRow
+              key={`${review.id}-${review.status}-${review.reply}`}
+              review={review}
+            />
           ))}
         </ul>
       )}

@@ -144,8 +144,9 @@ export function applyStemTarget(
 /** A short description for the basket and the florist, e.g. "12 Rose (Red), 6 Gypsophila · Kraft paper". */
 export function describeSelection(breakdown: PriceBreakdown): string {
   const stems = breakdown.lines
-    .map(({ line, type }) =>
-      `${line.quantity} ${type.name}${line.colour ? ` (${line.colour})` : ''}`,
+    .map(
+      ({ line, type }) =>
+        `${line.quantity} ${type.name}${line.colour ? ` (${line.colour})` : ''}`,
     )
     .join(', ')
   return [

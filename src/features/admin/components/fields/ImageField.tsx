@@ -58,7 +58,11 @@ export function ImageField({
       <div className="flex flex-wrap items-start gap-4">
         <div className="flex size-28 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-neutral-100 dark:bg-neutral-800">
           {url ? (
-            <img src={url} alt={alt || 'Selected photo'} className="size-full object-cover" />
+            <img
+              src={url}
+              alt={alt || 'Selected photo'}
+              className="size-full object-cover"
+            />
           ) : (
             <ImagePlus className="size-8 text-neutral-400" aria-hidden="true" />
           )}
@@ -83,7 +87,11 @@ export function ImageField({
               ) : (
                 <ImagePlus className="size-4" aria-hidden="true" />
               )}
-              {isUploading ? 'Uploading…' : url ? 'Replace photo' : 'Upload photo'}
+              {isUploading
+                ? 'Uploading…'
+                : url
+                  ? 'Replace photo'
+                  : 'Upload photo'}
             </label>
             {url && (
               <button

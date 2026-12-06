@@ -19,7 +19,9 @@ const COLLECTION = 'bouquetOptions'
 const CONTEXT = { feature: 'builder', action: 'readBouquetOption' }
 
 function sortOptions(options: BouquetOption[]): BouquetOption[] {
-  return options.sort((a, b) => a.order - b.order || a.name.localeCompare(b.name))
+  return options.sort(
+    (a, b) => a.order - b.order || a.name.localeCompare(b.name),
+  )
 }
 
 /** Streams the wraps and extras a buyer can add to a custom bouquet. */
@@ -30,7 +32,9 @@ export const watchBouquetOptions: LiveSubscribe<BouquetOption> = (
   onSnapshot(
     query(collection(db, COLLECTION), where('active', '==', true)),
     (snapshot) =>
-      onChange(sortOptions(parseDocs(BouquetOptionSchema, snapshot.docs, CONTEXT))),
+      onChange(
+        sortOptions(parseDocs(BouquetOptionSchema, snapshot.docs, CONTEXT)),
+      ),
     onError,
   )
 
@@ -42,7 +46,9 @@ export const watchAllBouquetOptions: LiveSubscribe<BouquetOption> = (
   onSnapshot(
     collection(db, COLLECTION),
     (snapshot) =>
-      onChange(sortOptions(parseDocs(BouquetOptionSchema, snapshot.docs, CONTEXT))),
+      onChange(
+        sortOptions(parseDocs(BouquetOptionSchema, snapshot.docs, CONTEXT)),
+      ),
     onError,
   )
 

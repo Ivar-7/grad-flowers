@@ -77,7 +77,10 @@ export function CollectionManager({
   extraProblem,
   starterItems,
 }: CollectionManagerProps) {
-  const [editing, setEditing] = useState<{ draft: Draft; isNew: boolean } | null>(null)
+  const [editing, setEditing] = useState<{
+    draft: Draft
+    isNew: boolean
+  } | null>(null)
   const [issues, setIssues] = useState<Issue[]>([])
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
@@ -107,7 +110,9 @@ export function CollectionManager({
 
     const draft = editing.draft
     const id = editing.isNew
-      ? uniqueId(String(draft.id || slugify(String(draft[idSource ?? 'name'] ?? ''))))
+      ? uniqueId(
+          String(draft.id || slugify(String(draft[idSource ?? 'name'] ?? ''))),
+        )
       : String(draft.id)
     const candidate = { ...draft, id }
 
@@ -149,7 +154,11 @@ export function CollectionManager({
     try {
       await remove(String(editing.draft.id))
       setEditing(null)
-      setNotice(removeLabel === 'Delete' ? `Deleted ${noun}.` : 'Reset to the original.')
+      setNotice(
+        removeLabel === 'Delete'
+          ? `Deleted ${noun}.`
+          : 'Reset to the original.',
+      )
     } catch (cause) {
       report(cause, 'removeItem', `Could not remove this ${noun}.`)
     } finally {
@@ -175,13 +184,21 @@ export function CollectionManager({
   if (isLoading) return <LoadingState message={`Loading ${noun}s...`} />
   if (error)
     return (
-      <ErrorState error={error} title={`Could not load ${noun}s`} onRetry={onRetry} actionLabel="Try again" />
+      <ErrorState
+        error={error}
+        title={`Could not load ${noun}s`}
+        onRetry={onRetry}
+        actionLabel="Try again"
+      />
     )
 
   return (
     <div className="space-y-6">
       {notice && (
-        <p role="status" className="flex items-center gap-2 text-sm font-medium text-emerald-700 dark:text-emerald-400">
+        <p
+          role="status"
+          className="flex items-center gap-2 text-sm font-medium text-emerald-700 dark:text-emerald-400"
+        >
           <CheckCircle2 className="size-4" aria-hidden="true" />
           {notice}
         </p>
@@ -206,23 +223,42 @@ export function CollectionManager({
             <Button onClick={handleSave} isLoading={isBusy}>
               Save {noun}
             </Button>
-            <Button variant="ghost" onClick={() => setEditing(null)} disabled={isBusy}>
+            <Button
+              variant="ghost"
+              onClick={() => setEditing(null)}
+              disabled={isBusy}
+            >
               Cancel
             </Button>
             {!editing.isNew && remove && (
               <div className="ml-auto flex items-center gap-2">
                 {confirmingDelete ? (
                   <>
-                    <span className="text-xs text-neutral-600 dark:text-neutral-400">Are you sure?</span>
-                    <Button variant="danger" size="sm" onClick={handleRemove} isLoading={isBusy}>
+                    <span className="text-xs text-neutral-600 dark:text-neutral-400">
+                      Are you sure?
+                    </span>
+                    <Button
+                      variant="danger"
+                      size="sm"
+                      onClick={handleRemove}
+                      isLoading={isBusy}
+                    >
                       Yes, {removeLabel.toLowerCase()}
                     </Button>
-                    <Button variant="ghost" size="sm" onClick={() => setConfirmingDelete(false)}>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setConfirmingDelete(false)}
+                    >
                       No
                     </Button>
                   </>
                 ) : (
-                  <Button variant="outline" size="sm" onClick={() => setConfirmingDelete(true)}>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setConfirmingDelete(true)}
+                  >
                     {removeLabel}
                   </Button>
                 )}
@@ -277,9 +313,16 @@ export function CollectionManager({
                     >
                       <span className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-neutral-100 dark:bg-neutral-800">
                         {summary.imageUrl ? (
-                          <img src={summary.imageUrl} alt="" className="size-full object-cover" />
+                          <img
+                            src={summary.imageUrl}
+                            alt=""
+                            className="size-full object-cover"
+                          />
                         ) : (
-                          <ImageOff className="size-5 text-neutral-400" aria-hidden="true" />
+                          <ImageOff
+                            className="size-5 text-neutral-400"
+                            aria-hidden="true"
+                          />
                         )}
                       </span>
                       <span className="min-w-0 flex-1">
@@ -294,7 +337,10 @@ export function CollectionManager({
                         {summary.badges && summary.badges.length > 0 && (
                           <span className="mt-1 flex flex-wrap gap-1">
                             {summary.badges.map((badge) => (
-                              <Badge key={badge.label} variant={badge.tone ?? 'default'}>
+                              <Badge
+                                key={badge.label}
+                                variant={badge.tone ?? 'default'}
+                              >
                                 {badge.label}
                               </Badge>
                             ))}

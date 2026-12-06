@@ -23,7 +23,13 @@ const FIELDS: FieldSpec[] = [
     ],
   },
   { kind: 'text', key: 'name', label: 'Name', maxLength: 60 },
-  { kind: 'textarea', key: 'description', label: 'Description', rows: 2, maxLength: 200 },
+  {
+    kind: 'textarea',
+    key: 'description',
+    label: 'Description',
+    rows: 2,
+    maxLength: 200,
+  },
   {
     kind: 'number',
     key: 'priceKsh',
@@ -38,9 +44,21 @@ const FIELDS: FieldSpec[] = [
     key: 'unlocksQr',
     label: 'Lets the customer record a QR voice or video message',
   },
-  { kind: 'image', label: 'Photo', folder: 'builder', urlKey: 'imageUrl', altKey: 'imageAlt', optional: true },
+  {
+    kind: 'image',
+    label: 'Photo',
+    folder: 'builder',
+    urlKey: 'imageUrl',
+    altKey: 'imageAlt',
+    optional: true,
+  },
   { kind: 'boolean', key: 'active', label: 'Show in the builder' },
-  { kind: 'number', key: 'order', label: 'Position in the list (smaller comes first)', min: 0 },
+  {
+    kind: 'number',
+    key: 'order',
+    label: 'Position in the list (smaller comes first)',
+    min: 0,
+  },
 ]
 
 export function BuilderOptionsManager() {

@@ -30,3 +30,4 @@ dist-ssr
 *adminsdk*.json
 service-account*.json
 functions/admin/service-account.json
+.firebase

@@ -28,7 +28,9 @@ export function BouquetOrderForm({
   const { addItem, openQuickOrder } = useCart()
   const catalog = useCatalog()
   const { ranges } = usePricing()
-  const [selectedId, setSelectedId] = useState<string | undefined>(initialDesignId)
+  const [selectedId, setSelectedId] = useState<string | undefined>(
+    initialDesignId,
+  )
   const [graduandTag, setGraduandTag] = useState('')
   const [cardMessage, setCardMessage] = useState('')
   const [qrMessageId, setQrMessageId] = useState<string>()
@@ -62,7 +64,8 @@ export function BouquetOrderForm({
             role="status"
             className="max-w-2xl rounded-xl border border-amber-500 p-3 text-sm font-semibold"
           >
-            This bouquet is sold out right now. Browse the others or check back soon.
+            This bouquet is sold out right now. Browse the others or check back
+            soon.
           </p>
         )}
       </header>

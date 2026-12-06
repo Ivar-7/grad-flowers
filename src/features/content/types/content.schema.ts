@@ -22,7 +22,9 @@ export const ImageRefSchema = z.object({
 })
 
 const StationSchema = z.object({
-  id: z.string().regex(/^[a-z0-9-]{1,60}$/, 'Use lowercase letters, numbers and dashes'),
+  id: z
+    .string()
+    .regex(/^[a-z0-9-]{1,60}$/, 'Use lowercase letters, numbers and dashes'),
   campus: copy(120),
   stationName: copy(160),
   nextGraduationDate: z
@@ -69,7 +71,10 @@ const MenuSchema = z.object({
 const HowItWorksSchema = z.object({
   eyebrow: copy(60),
   title: copy(120),
-  steps: z.array(z.object({ title: copy(60), body: copy(400) })).min(1).max(4),
+  steps: z
+    .array(z.object({ title: copy(60), body: copy(400) }))
+    .min(1)
+    .max(4),
   qrTitle: copy(80),
   qrBody: copy(400),
   candyTitle: copy(80),
@@ -144,6 +149,23 @@ const FooterSchema = z.object({
   creditLine: copy(100),
 })
 
+const NavigationSchema = z.object({
+  home: copy(30),
+  bouquets: copy(30),
+  build: copy(30),
+  guide: copy(30),
+  reviews: copy(30),
+  orders: copy(30),
+  ordersMobile: copy(40),
+  orderButton: copy(30),
+  footerMenuTitle: copy(40),
+  footerBuild: copy(60),
+  footerSupportTitle: copy(40),
+  footerOrders: copy(60),
+  footerGuide: copy(60),
+  footerReviews: copy(60),
+})
+
 const GuideSchema = z.object({
   eyebrow: copy(60),
   title: copy(120),
@@ -204,10 +226,9 @@ const PricingEditSchema = z.object({
   deliveryFeeKsh: money(),
   commissionPerOrderKsh: money(),
   ranges: z.object(
-    Object.fromEntries(PRODUCT_IDS.map((id) => [id, PriceBandSchema])) as Record<
-      ProductId,
-      typeof PriceBandSchema
-    >,
+    Object.fromEntries(
+      PRODUCT_IDS.map((id) => [id, PriceBandSchema]),
+    ) as Record<ProductId, typeof PriceBandSchema>,
   ),
   custom: z
     .object({
@@ -244,6 +265,7 @@ export const SECTION_SCHEMAS = {
   catalogPage: CatalogPageSchema,
   ribbons: RibbonsSchema,
   footer: FooterSchema,
+  navigation: NavigationSchema,
   guide: GuideSchema,
   reviews: ReviewsSchema,
   builder: BuilderSchema,

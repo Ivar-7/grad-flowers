@@ -70,5 +70,7 @@ export function ContentProvider({ children }: ContentProviderProps) {
     [saved, isLoading],
   )
 
-  return <ContentContext.Provider value={value}>{children}</ContentContext.Provider>
+  return (
+    <ContentContext.Provider value={value}>{children}</ContentContext.Provider>
+  )
 }

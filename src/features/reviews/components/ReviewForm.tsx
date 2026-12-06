@@ -19,7 +19,10 @@ import {
 } from '../types/review.schema'
 import { StarInput } from './StarRating'
 
-const STATUS_NOTES: Record<ReviewStatus, { label: string; tone: 'warning' | 'success' | 'default' }> = {
+const STATUS_NOTES: Record<
+  ReviewStatus,
+  { label: string; tone: 'warning' | 'success' | 'default' }
+> = {
   pending: { label: 'Awaiting approval', tone: 'warning' },
   approved: { label: 'Published', tone: 'success' },
   rejected: { label: 'Not published', tone: 'default' },
@@ -56,7 +59,8 @@ export function ReviewForm({
   const [sentTarget, setSentTarget] = useState<string | null>(null)
 
   const existing = mine.items.find((review) => review.target === target)
-  const authorName = draft.authorName ?? existing?.authorName ?? user?.displayName ?? ''
+  const authorName =
+    draft.authorName ?? existing?.authorName ?? user?.displayName ?? ''
   const rating = draft.rating ?? existing?.rating ?? 0
   const title = draft.title ?? existing?.title ?? ''
   const body = draft.body ?? existing?.body ?? ''
@@ -116,7 +120,10 @@ export function ReviewForm({
       setSentTarget(target)
       setDraft({})
     } catch (cause) {
-      const error = normalizeError(cause, 'We could not send your review. Please try again.')
+      const error = normalizeError(
+        cause,
+        'We could not send your review. Please try again.',
+      )
       logError(error, { feature: 'reviews', action: 'submitReview' })
       setErrorMessage(error.userMessage)
     } finally {

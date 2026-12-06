@@ -50,7 +50,7 @@ export function ReferralCodeBox({ className }: ReferralCodeBoxProps) {
         htmlFor={inputId}
         className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300"
       >
-        Agent or Referral Code (Optional — e.g. PETTI)
+        Agent or Referral Code (Optional — e.g. CODES)
       </label>
       <div className="flex gap-2">
         <TextInput
@@ -62,7 +62,7 @@ export function ReferralCodeBox({ className }: ReferralCodeBoxProps) {
             setInput(event.target.value)
             setStatus('idle')
           }}
-          placeholder="Enter seller code (e.g. PETTI)"
+          placeholder="Enter seller code (e.g. CODES)"
           className="font-mono uppercase placeholder:font-sans placeholder:normal-case"
         />
         <Button

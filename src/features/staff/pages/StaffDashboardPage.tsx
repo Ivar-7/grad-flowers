@@ -423,23 +423,7 @@ export function StaffDashboardPage() {
                 <div className="p-8">
                   <EmptyState
                     title="No agents registered yet"
-                    description="Register your first agent (e.g. PETTI) using the form on the right so buyers can use their code at checkout."
-                    action={
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        onClick={() => {
-                          setSellerName('Petti')
-                          setSellerCode('petti')
-                          setSellerCommission(
-                            String(commissionPerOrderKsh),
-                          )
-                        }}
-                      >
-                        Pre-fill Petti
-                      </Button>
-                    }
+                    description="Register your first agent (e.g. CODES) using the form on the right so buyers can use their code at checkout."
                   />
                 </div>
               ) : (
@@ -596,7 +580,7 @@ export function StaffDashboardPage() {
                 Register Agent / Seller Code
               </h3>
               <p className="text-xs text-neutral-500 mb-4">
-                Create a code (e.g. PETTI) so buyers can type it at checkout and
+                Create a code (e.g. CODES) so buyers can type it at checkout and
                 earn KSh per paid order
               </p>
 
@@ -620,7 +604,7 @@ export function StaffDashboardPage() {
                       )
                     }
                   }}
-                  placeholder="e.g. Petti"
+                  placeholder="e.g. Codes"
                 />
 
                 <TextField
@@ -631,7 +615,7 @@ export function StaffDashboardPage() {
                   required
                   value={sellerCode}
                   onChange={(e) => setSellerCode(e.target.value.toLowerCase())}
-                  placeholder="e.g. petti"
+                  placeholder="e.g. codes"
                 />
 
                 <TextField

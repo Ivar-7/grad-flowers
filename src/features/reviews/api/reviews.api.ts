@@ -27,14 +27,15 @@ const COLLECTION = 'reviews'
 const CONTEXT = { feature: 'reviews', action: 'readReview' }
 const PUBLIC_REVIEW_LIMIT = 200
 
-function readReviews(
-  snapshot: Parameters<typeof parseDocs>[1],
-): Review[] {
+function readReviews(snapshot: Parameters<typeof parseDocs>[1]): Review[] {
   return parseDocs(ReviewSchema, snapshot, CONTEXT)
 }
 
 /** The newest published reviews. Needs the (status, createdAt) index. */
-export const watchApprovedReviews: LiveSubscribe<Review> = (onChange, onError) =>
+export const watchApprovedReviews: LiveSubscribe<Review> = (
+  onChange,
+  onError,
+) =>
   onSnapshot(
     query(
       collection(db, COLLECTION),

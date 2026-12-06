@@ -44,7 +44,8 @@ export function FlowerGrid({
       />
     )
 
-  const isEmpty = view === 'bouquets' ? flowers.length === 0 : designs.length === 0
+  const isEmpty =
+    view === 'bouquets' ? flowers.length === 0 : designs.length === 0
   if (isEmpty)
     return (
       <EmptyState

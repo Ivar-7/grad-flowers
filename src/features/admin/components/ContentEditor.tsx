@@ -47,9 +47,9 @@ export function ContentEditor({ sectionId }: ContentEditorProps) {
   const handleSave = async () => {
     setNotice(null)
     setErrorMessage(null)
-    const check = (EDIT_SCHEMAS[sectionId] ?? SECTION_SCHEMAS[sectionId]).safeParse(
-      draft,
-    )
+    const check = (
+      EDIT_SCHEMAS[sectionId] ?? SECTION_SCHEMAS[sectionId]
+    ).safeParse(draft)
     if (!check.success) {
       setIssues(issuesFrom(check.error))
       return
@@ -61,7 +61,11 @@ export function ContentEditor({ sectionId }: ContentEditorProps) {
       setNotice('Saved. The site now shows your changes.')
     } catch (cause) {
       const error = normalizeError(cause, 'Could not save your changes.')
-      logError(error, { feature: 'admin', action: 'saveSiteSection', metadata: { sectionId } })
+      logError(error, {
+        feature: 'admin',
+        action: 'saveSiteSection',
+        metadata: { sectionId },
+      })
       setErrorMessage(error.userMessage)
     } finally {
       setIsBusy(false)
@@ -69,7 +73,9 @@ export function ContentEditor({ sectionId }: ContentEditorProps) {
   }
 
   const handleReset = async () => {
-    if (!window.confirm('Remove your changes and go back to the original text?'))
+    if (
+      !window.confirm('Remove your changes and go back to the original text?')
+    )
       return
     setNotice(null)
     setErrorMessage(null)
@@ -80,7 +86,11 @@ export function ContentEditor({ sectionId }: ContentEditorProps) {
       setNotice('Reset to the original text.')
     } catch (cause) {
       const error = normalizeError(cause, 'Could not reset this section.')
-      logError(error, { feature: 'admin', action: 'resetSiteSection', metadata: { sectionId } })
+      logError(error, {
+        feature: 'admin',
+        action: 'resetSiteSection',
+        metadata: { sectionId },
+      })
       setErrorMessage(error.userMessage)
     } finally {
       setIsBusy(false)
@@ -90,12 +100,17 @@ export function ContentEditor({ sectionId }: ContentEditorProps) {
   return (
     <section aria-labelledby="content-editor-title" className="space-y-5">
       <header>
-        <h2 id="content-editor-title" className="font-display text-2xl font-semibold">
+        <h2
+          id="content-editor-title"
+          className="font-display text-2xl font-semibold"
+        >
           {meta.label}
         </h2>
         <p className="text-sm text-neutral-600 dark:text-neutral-400">
           Shown on: {meta.where}.{' '}
-          {isCustomised ? 'You have changed this section.' : 'Still showing the original text.'}
+          {isCustomised
+            ? 'You have changed this section.'
+            : 'Still showing the original text.'}
         </p>
       </header>
 
@@ -104,7 +119,10 @@ export function ContentEditor({ sectionId }: ContentEditorProps) {
       <ValidationIssues issues={issues} />
       {errorMessage && <ErrorAlert message={errorMessage} />}
       {notice && (
-        <p role="status" className="flex items-center gap-2 text-sm font-medium text-emerald-700 dark:text-emerald-400">
+        <p
+          role="status"
+          className="flex items-center gap-2 text-sm font-medium text-emerald-700 dark:text-emerald-400"
+        >
           <CheckCircle2 className="size-4" aria-hidden="true" />
           {notice}
         </p>

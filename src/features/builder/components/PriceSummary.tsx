@@ -42,7 +42,11 @@ export function PriceSummary({
         />
       )}
       {breakdown.extras.map((option) => (
-        <Row key={option.id} label={option.name} value={formatKsh(option.priceKsh)} />
+        <Row
+          key={option.id}
+          label={option.name}
+          value={formatKsh(option.priceKsh)}
+        />
       ))}
 
       <div className="border-t border-neutral-200 pt-3 dark:border-neutral-800">

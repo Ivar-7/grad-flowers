@@ -51,7 +51,8 @@ export function ProductReviews({ productId }: { productId: string }) {
         </>
       ) : (
         <p className="text-sm text-neutral-600 dark:text-neutral-400">
-          No reviews for this bouquet yet. Bought it? Tell others what you thought.
+          No reviews for this bouquet yet. Bought it? Tell others what you
+          thought.
         </p>
       )}
 

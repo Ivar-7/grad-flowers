@@ -54,7 +54,11 @@ const heading = (): FieldSpec[] => [
 ]
 
 const pricingFields = (): FieldSpec[] => [
-  money('deliveryFeeKsh', 'Delivery fee', 'Charged on address-delivery orders.'),
+  money(
+    'deliveryFeeKsh',
+    'Delivery fee',
+    'Charged on address-delivery orders.',
+  ),
   money(
     'commissionPerOrderKsh',
     'Seller commission per order',
@@ -65,20 +69,18 @@ const pricingFields = (): FieldSpec[] => [
     key: 'ranges',
     label: 'Bouquet price bands',
     help: 'Every design must be priced inside its bouquet’s band. A candy bouquet costs its plain bouquet’s design price plus the candy surcharge.',
-    fields: PRODUCT_IDS.map(
-      (id): FieldSpec => ({
-        kind: 'group',
-        key: id,
-        label: PRODUCT_LABELS[id],
-        fields: [
-          money('min', 'Lowest price'),
-          money('max', 'Highest price'),
-          ...(PRODUCT_RANGES[id].base
-            ? [money('surcharge', 'Candy surcharge')]
-            : []),
-        ],
-      }),
-    ),
+    fields: PRODUCT_IDS.map((id): FieldSpec => ({
+      kind: 'group',
+      key: id,
+      label: PRODUCT_LABELS[id],
+      fields: [
+        money('min', 'Lowest price'),
+        money('max', 'Highest price'),
+        ...(PRODUCT_RANGES[id].base
+          ? [money('surcharge', 'Candy surcharge')]
+          : []),
+      ],
+    })),
   },
   {
     kind: 'group',
@@ -103,7 +105,11 @@ const pricingFields = (): FieldSpec[] => [
         label: 'Most stems of one flower',
         min: 1,
       },
-      money('arrangementFeeKsh', 'Arranging fee', 'Added once to every custom bouquet.'),
+      money(
+        'arrangementFeeKsh',
+        'Arranging fee',
+        'Added once to every custom bouquet.',
+      ),
     ],
   },
 ]
@@ -136,7 +142,13 @@ export const SECTION_META: Record<SectionId, SectionMeta> = {
       textarea('body', 'Intro paragraph'),
       text('primaryCta', 'Main button', 40),
       text('secondaryCta', 'Second button', 40),
-      { kind: 'strings', key: 'promises', label: 'Promises', itemLabel: 'Promise', maxItems: 6 },
+      {
+        kind: 'strings',
+        key: 'promises',
+        label: 'Promises',
+        itemLabel: 'Promise',
+        maxItems: 6,
+      },
       { kind: 'image', key: 'mainImage', label: 'Main photo', folder: 'hero' },
       {
         kind: 'list',
@@ -170,7 +182,10 @@ export const SECTION_META: Record<SectionId, SectionMeta> = {
         maxItems: 4,
         itemTitle: (item) => String(item.title ?? ''),
         newItem: () => ({ title: '', body: '' }),
-        fields: [text('title', 'Step title', 60), textarea('body', 'Step description')],
+        fields: [
+          text('title', 'Step title', 60),
+          textarea('body', 'Step description'),
+        ],
       },
       text('qrTitle', 'QR card heading', 80),
       textarea('qrBody', 'QR card text'),
@@ -197,7 +212,8 @@ export const SECTION_META: Record<SectionId, SectionMeta> = {
         newItem: () => ({
           id: '',
           campus: '',
-          stationName: 'Graduation Event Pickup (exact spot shared via WhatsApp)',
+          stationName:
+            'Graduation Event Pickup (exact spot shared via WhatsApp)',
           nextGraduationDate: '',
           startsAtLocal: '',
           startTimeProvisional: false,
@@ -213,7 +229,12 @@ export const SECTION_META: Record<SectionId, SectionMeta> = {
           },
           text('campus', 'University or campus', 120),
           text('stationName', 'Pickup description', 160),
-          { kind: 'text', key: 'nextGraduationDate', label: 'Ceremony date', inputType: 'date' },
+          {
+            kind: 'text',
+            key: 'nextGraduationDate',
+            label: 'Ceremony date',
+            inputType: 'date',
+          },
           {
             kind: 'text',
             key: 'startsAtLocal',
@@ -244,7 +265,10 @@ export const SECTION_META: Record<SectionId, SectionMeta> = {
         maxItems: 40,
         itemTitle: (item) => String(item.setup ?? ''),
         newItem: () => ({ setup: '', punchline: '' }),
-        fields: [textarea('setup', 'Setup', 2), textarea('punchline', 'Punchline', 2)],
+        fields: [
+          textarea('setup', 'Setup', 2),
+          textarea('punchline', 'Punchline', 2),
+        ],
       },
     ],
   },
@@ -263,7 +287,10 @@ export const SECTION_META: Record<SectionId, SectionMeta> = {
         maxItems: 30,
         itemTitle: (item) => String(item.question ?? ''),
         newItem: () => ({ question: '', answer: '' }),
-        fields: [text('question', 'Question', 160), textarea('answer', 'Answer', 4)],
+        fields: [
+          text('question', 'Question', 160),
+          textarea('answer', 'Answer', 4),
+        ],
       },
     ],
   },
@@ -286,7 +313,12 @@ export const SECTION_META: Record<SectionId, SectionMeta> = {
       text('titleEmphasis', 'Headline, highlighted part', 120),
       textarea('body', 'Text'),
       text('buttonLabel', 'Button text', 40),
-      { kind: 'image', key: 'image', label: 'Background photo', folder: 'hero' },
+      {
+        kind: 'image',
+        key: 'image',
+        label: 'Background photo',
+        folder: 'hero',
+      },
     ],
   },
 
@@ -309,7 +341,13 @@ export const SECTION_META: Record<SectionId, SectionMeta> = {
       text('badge', 'Badge', 60),
       text('title', 'Title', 80),
       textarea('description', 'Description'),
-      { kind: 'strings', key: 'highlights', label: 'Highlights', itemLabel: 'Highlight', maxItems: 4 },
+      {
+        kind: 'strings',
+        key: 'highlights',
+        label: 'Highlights',
+        itemLabel: 'Highlight',
+        maxItems: 4,
+      },
     ],
   },
 
@@ -370,6 +408,27 @@ export const SECTION_META: Record<SectionId, SectionMeta> = {
     ],
   },
 
+  navigation: {
+    label: 'Menu & link names',
+    where: 'The top menu, the order button and the footer links on every page',
+    fields: [
+      text('home', 'Menu: home', 30),
+      text('bouquets', 'Menu: bouquets', 30),
+      text('build', 'Menu: build your own', 30),
+      text('guide', 'Menu: flower guide', 30),
+      text('reviews', 'Menu: reviews', 30),
+      text('orders', 'Menu: my orders', 30),
+      text('ordersMobile', 'Phone menu: my orders', 40),
+      text('orderButton', 'Order button', 30),
+      text('footerMenuTitle', 'Footer: bouquet column title', 40),
+      text('footerBuild', 'Footer: build your own link', 60),
+      text('footerSupportTitle', 'Footer: support column title', 40),
+      text('footerOrders', 'Footer: my orders link', 60),
+      text('footerGuide', 'Footer: flower guide link', 60),
+      text('footerReviews', 'Footer: reviews link', 60),
+    ],
+  },
+
   pricing: {
     label: 'Prices & fees',
     where: 'Every price on the site and in the server’s order totals',
@@ -392,6 +451,7 @@ export const SECTION_ORDER: readonly SectionId[] = [
   'builder',
   'reviews',
   'footer',
+  'navigation',
   'brand',
   'pricing',
 ]

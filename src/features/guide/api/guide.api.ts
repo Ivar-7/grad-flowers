@@ -27,7 +27,9 @@ export const watchFlowerTypes: LiveSubscribe<FlowerType> = (
   onSnapshot(
     query(collection(db, COLLECTION), where('active', '==', true)),
     (snapshot) =>
-      onChange(sortFlowerTypes(parseDocs(FlowerTypeSchema, snapshot.docs, CONTEXT))),
+      onChange(
+        sortFlowerTypes(parseDocs(FlowerTypeSchema, snapshot.docs, CONTEXT)),
+      ),
     onError,
   )
 
@@ -39,7 +41,9 @@ export const watchAllFlowerTypes: LiveSubscribe<FlowerType> = (
   onSnapshot(
     collection(db, COLLECTION),
     (snapshot) =>
-      onChange(sortFlowerTypes(parseDocs(FlowerTypeSchema, snapshot.docs, CONTEXT))),
+      onChange(
+        sortFlowerTypes(parseDocs(FlowerTypeSchema, snapshot.docs, CONTEXT)),
+      ),
     onError,
   )
 

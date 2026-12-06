@@ -206,7 +206,9 @@ export function BuilderPage() {
                 rules={rules}
                 stemCount={breakdown.stemCount}
                 onQuantityChange={(id, next) =>
-                  setLines((current) => setLineQuantity(current, id, next, rules))
+                  setLines((current) =>
+                    setLineQuantity(current, id, next, rules),
+                  )
                 }
                 onColourChange={(id, colour) =>
                   setLines((current) =>
@@ -229,7 +231,9 @@ export function BuilderPage() {
                   options={wraps}
                   selectedIds={wrapId ? [wrapId] : []}
                   noneLabel="No wrap"
-                  onToggle={(id) => setWrapId((current) => (current === id ? null : id))}
+                  onToggle={(id) =>
+                    setWrapId((current) => (current === id ? null : id))
+                  }
                 />
               </section>
             )}
@@ -244,12 +248,17 @@ export function BuilderPage() {
                   label="Extras"
                   options={extras}
                   selectedIds={extraIds}
-                  onToggle={(id) => setExtraIds((current) => toggleId(current, id))}
+                  onToggle={(id) =>
+                    setExtraIds((current) => toggleId(current, id))
+                  }
                 />
               </section>
             )}
 
-            <section aria-labelledby="builder-personal" className="max-w-2xl space-y-4">
+            <section
+              aria-labelledby="builder-personal"
+              className="max-w-2xl space-y-4"
+            >
               <h2 id="builder-personal" className="text-xl font-bold">
                 4. Make it personal{' '}
                 <span className="text-sm font-normal">(optional)</span>
@@ -325,7 +334,9 @@ export function BuilderPage() {
                 size="lg"
                 disabled={problems.length > 0}
                 onClick={() => addToBasket(true)}
-                rightIcon={<ArrowRight className="h-5 w-5" aria-hidden="true" />}
+                rightIcon={
+                  <ArrowRight className="h-5 w-5" aria-hidden="true" />
+                }
                 className="flex-1"
               >
                 Order this bouquet
@@ -335,7 +346,9 @@ export function BuilderPage() {
                 variant="outline"
                 disabled={problems.length > 0}
                 onClick={() => addToBasket(false)}
-                leftIcon={<ShoppingBasket className="h-5 w-5" aria-hidden="true" />}
+                leftIcon={
+                  <ShoppingBasket className="h-5 w-5" aria-hidden="true" />
+                }
                 className="flex-1"
               >
                 Add to basket
