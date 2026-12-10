@@ -9,12 +9,14 @@ import { Badge } from '@/shared/ui/Badge'
 import { Button } from '@/shared/ui/Button'
 import { FlowerFilter } from '../components/FlowerFilter'
 import { FlowerGrid } from '../components/FlowerGrid'
+import { SingleBouquetExamples } from '../components/SingleBouquetExamples'
 import {
   countByTier,
   filterDesigns,
   filterProducts,
   listDesigns,
   priceBounds,
+  TIER_LABELS,
 } from '../state/catalogFilters'
 import { useCatalog } from '../state/useCatalog'
 import { useCatalogFilters } from '../state/useCatalogFilters'
@@ -54,6 +56,12 @@ export function FlowersPage() {
       ? results.flowers.length
       : results.designs.length
   const noun = filters.view === 'bouquets' ? 'bouquet' : 'design'
+  let title = copy.title
+  if (filters.tier !== 'all') {
+    title = `${TIER_LABELS[filters.tier]} ${noun}s`
+  } else if (filters.candy === 'with') {
+    title = `Candy bouquet ${filters.view === 'designs' ? 'designs' : 'collection'}`
+  }
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
@@ -67,7 +75,7 @@ export function FlowersPage() {
             <span>{copy.badge}</span>
           </Badge>
           <h1 className="text-3xl font-extrabold tracking-tight text-neutral-900 sm:text-4xl dark:text-white">
-            {copy.title}
+            {title}
           </h1>
           <p className="mt-2 max-w-2xl text-sm text-neutral-600 sm:text-base dark:text-neutral-400">
             {copy.description}
@@ -135,6 +143,19 @@ export function FlowersPage() {
         onRetry={catalog.retry}
         onClearFilters={clear}
       />
+      {filters.tier === 'single' &&
+        filters.candy !== 'with' &&
+        filters.view === 'designs' && (
+          <section aria-labelledby="single-examples" className="mt-10">
+            <h2
+              id="single-examples"
+              className="mb-4 font-display text-2xl font-semibold"
+            >
+              Singles examples
+            </h2>
+            <SingleBouquetExamples />
+          </section>
+        )}
     </div>
   )
 }

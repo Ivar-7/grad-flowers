@@ -87,6 +87,7 @@ export function BouquetOrderForm({
         <DesignGallery
           designs={designs}
           selectedId={selectedId}
+          candyProductId={flower.hasCandy ? flower.id : undefined}
           onSelect={setSelectedId}
           onRetry={catalog.retry}
           isLoading={catalog.isLoading}

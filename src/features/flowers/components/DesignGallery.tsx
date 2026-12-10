@@ -2,10 +2,12 @@ import { formatKsh } from '@/shared/utils/currency'
 import { Button } from '@/shared/ui/Button'
 import type { AppError } from '@/shared/errors/app-error'
 import type { BouquetDesign } from '../types/design.types'
+import { BouquetPhoto } from './BouquetPhoto'
 
 interface DesignGalleryProps {
   designs: BouquetDesign[]
   selectedId?: string
+  candyProductId?: string
   isLoading: boolean
   error: AppError | null
   onSelect: (id: string) => void
@@ -15,6 +17,7 @@ interface DesignGalleryProps {
 export function DesignGallery({
   designs,
   selectedId,
+  candyProductId,
   isLoading,
   error,
   onSelect,
@@ -52,11 +55,13 @@ export function DesignGallery({
           onClick={() => onSelect(design.id)}
           className={`overflow-hidden rounded-xl border text-left transition-colors focus-visible:ring-2 focus-visible:ring-rose-500 ${selectedId === design.id ? 'border-rose-500 ring-2 ring-rose-500' : 'border-neutral-200 hover:border-rose-500 dark:border-neutral-700'}`}
         >
-          <img
+          <BouquetPhoto
             src={design.imageUrl}
             alt={design.imageAlt}
-            loading="lazy"
-            className="aspect-square w-full bg-neutral-100 object-cover dark:bg-neutral-800"
+            candy={Boolean(
+              candyProductId && design.category !== candyProductId,
+            )}
+            className="aspect-square"
           />
           <span className="block px-3 pt-2 text-sm font-semibold">
             {design.nickname}

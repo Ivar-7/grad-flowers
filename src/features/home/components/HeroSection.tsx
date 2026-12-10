@@ -1,65 +1,57 @@
 import { motion } from 'motion/react'
-import { ArrowRight, Check } from 'lucide-react'
+import { ArrowDown, Check } from 'lucide-react'
 import { useCart } from '@/features/cart/state/useCart'
 import { useSiteContent } from '@/features/content/state/useSiteContent'
 import { Button } from '@/shared/ui/Button'
-import type { UpcomingGraduation } from '../state/useUpcomingGraduations'
-import { GraduationTicket } from './GraduationTicket'
 
-interface HeroSectionProps {
-  nextGraduation: UpcomingGraduation | null
-}
-
-export function HeroSection({ nextGraduation }: HeroSectionProps) {
+export function HeroSection() {
   const { openQuickOrder } = useCart()
   const hero = useSiteContent('hero')
 
   return (
     <section className="bg-orange-50 dark:bg-neutral-950">
-      <div className="mx-auto max-w-7xl px-4 pt-10 pb-12 sm:px-6 sm:pt-16 sm:pb-16 lg:px-8 lg:pt-20">
-        <div className="grid items-center gap-12 lg:grid-cols-12 lg:gap-8">
+      <div className="mx-auto max-w-7xl px-4 py-7 sm:px-6 sm:py-8 lg:px-8">
+        <div className="grid items-center gap-8 md:grid-cols-12">
           <motion.div
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, ease: 'easeOut' }}
-            className="lg:col-span-7 lg:pr-8"
+            className="md:col-span-7 lg:pr-8"
           >
             <p className="flex items-center gap-3 text-sm font-semibold tracking-widest text-rose-700 uppercase dark:text-rose-400">
               <span aria-hidden="true" className="h-px w-8 bg-current" />
               {hero.eyebrow}
             </p>
 
-            <h1 className="mt-5 font-display text-5xl leading-none font-semibold tracking-tight text-balance text-neutral-900 sm:text-6xl lg:text-7xl dark:text-white">
+            <h1 className="mt-3 font-display text-4xl leading-none font-semibold tracking-tight text-balance text-neutral-900 sm:text-5xl lg:text-6xl dark:text-white">
               {hero.headlineLead}{' '}
               <em className="block text-rose-600 dark:text-rose-400">
                 {hero.headlineEmphasis}
               </em>
             </h1>
 
-            <p className="mt-6 max-w-xl text-lg leading-relaxed text-neutral-700 dark:text-neutral-300">
+            <p className="mt-4 max-w-xl text-base leading-relaxed text-neutral-700 sm:text-lg dark:text-neutral-300">
               {hero.body}
             </p>
 
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
+            <div className="mt-6 flex flex-wrap items-center gap-3">
+              <a
+                href="#menu"
+                className="inline-flex items-center justify-center gap-2 rounded-xl border border-rose-700 bg-rose-700 px-5 py-3 text-base font-semibold text-white transition-colors hover:bg-rose-800 focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-2 focus-visible:outline-none dark:focus-visible:ring-offset-neutral-950"
+              >
+                {hero.secondaryCta}
+                <ArrowDown className="h-4 w-4" aria-hidden="true" />
+              </a>
               <Button
-                size="lg"
+                variant="outline"
                 onClick={() => openQuickOrder()}
-                rightIcon={
-                  <ArrowRight className="h-5 w-5" aria-hidden="true" />
-                }
-                className="rounded-xl px-7 py-3.5 font-semibold shadow-lg shadow-rose-600/20"
+                className="rounded-xl px-5 py-3 text-base font-semibold"
               >
                 {hero.primaryCta}
               </Button>
-              <a
-                href="#menu"
-                className="inline-flex items-center justify-center rounded-xl border border-neutral-300 px-7 py-3.5 text-base font-semibold text-neutral-800 transition-colors hover:border-neutral-900 focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-2 focus-visible:outline-none dark:border-neutral-700 dark:text-neutral-100 dark:hover:border-neutral-300 dark:focus-visible:ring-offset-neutral-950"
-              >
-                {hero.secondaryCta}
-              </a>
             </div>
 
-            <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-neutral-600 dark:text-neutral-400">
+            <ul className="mt-5 flex flex-wrap gap-x-4 gap-y-2 text-sm text-neutral-600 dark:text-neutral-400">
               {hero.promises.map((promise) => (
                 <li key={promise} className="flex items-center gap-2">
                   <Check
@@ -76,35 +68,29 @@ export function HeroSection({ nextGraduation }: HeroSectionProps) {
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.1, ease: 'easeOut' }}
-            className="relative mx-auto w-full max-w-md space-y-3 lg:col-span-5 lg:max-w-none"
+            className="hidden gap-3 md:col-span-5 md:flex md:items-center"
           >
             <img
               src={hero.mainImage.url}
               alt={hero.mainImage.alt}
               fetchPriority="high"
-              className="aspect-square w-full rounded-3xl bg-orange-100 object-cover shadow-xl sm:aspect-4/5 dark:bg-neutral-900"
+              className="aspect-4/3 min-w-0 flex-1 rounded-2xl bg-orange-100 object-cover dark:bg-neutral-900"
             />
-            <div className="grid grid-cols-3 gap-3">
-              {hero.thumbnails.map((thumb) => (
-                <img
-                  key={thumb.url}
-                  src={thumb.url}
-                  alt={thumb.alt}
-                  loading="lazy"
-                  decoding="async"
-                  className="aspect-square w-full rounded-2xl bg-orange-100 object-cover shadow-sm ring-1 ring-neutral-900/5 dark:bg-neutral-900 dark:ring-white/10"
-                />
-              ))}
-            </div>
+            {hero.thumbnails.length > 0 && (
+              <div className="grid w-1/5 shrink-0 gap-2">
+                {hero.thumbnails.map((thumb) => (
+                  <img
+                    key={thumb.url}
+                    src={thumb.url}
+                    alt={thumb.alt}
+                    decoding="async"
+                    className="aspect-square w-full rounded-xl bg-orange-100 object-cover dark:bg-neutral-900"
+                  />
+                ))}
+              </div>
+            )}
           </motion.div>
         </div>
-
-        {nextGraduation && (
-          <GraduationTicket
-            graduation={nextGraduation}
-            className="mt-12 lg:mt-16"
-          />
-        )}
       </div>
     </section>
   )

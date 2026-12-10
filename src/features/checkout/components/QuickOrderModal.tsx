@@ -28,6 +28,7 @@ import {
 import { getProductDesigns } from '@/features/flowers/api/designs.api'
 import { useCatalog } from '@/features/flowers/state/useCatalog'
 import { DesignGallery } from '@/features/flowers/components/DesignGallery'
+import { BouquetPhoto } from '@/features/flowers/components/BouquetPhoto'
 import {
   designCartItem,
   smallerBouquetSuggestions,
@@ -357,7 +358,7 @@ function QuickOrderModalDialog({
             />
           )}
 
-          {/* Step 1: Pick Bouquet with Real Sample Photos */}
+          {/* Step 1: Pick Bouquet */}
           <div>
             <span className={cn(stepHeadingClass, 'mb-2.5')}>
               1. Pick Your Bouquet
@@ -386,10 +387,11 @@ function QuickOrderModalDialog({
                       ),
                     )}
                   >
-                    <img
+                    <BouquetPhoto
                       src={prod.imageUrl}
                       alt={getFlowerImageAlt(prod)}
-                      className="h-20 w-full object-cover bg-neutral-100 dark:bg-neutral-800"
+                      candy={prod.hasCandy}
+                      className="h-20 w-full"
                     />
                     <div className="p-2.5 flex flex-col flex-1 w-full">
                       <div className="flex items-center justify-between w-full mb-0.5">
@@ -435,6 +437,9 @@ function QuickOrderModalDialog({
               <h3 className="text-sm font-semibold">Choose your design</h3>
               <DesignGallery
                 designs={designs}
+                candyProductId={
+                  selectedProduct.hasCandy ? selectedProduct.id : undefined
+                }
                 selectedId={selectedDesign?.id}
                 onSelect={setSelectedDesignId}
                 isLoading={catalog.isLoading}

@@ -6,6 +6,7 @@ import { Card } from '@/shared/ui/Card'
 import { formatKsh } from '@/shared/utils/currency'
 import type { BouquetDesign } from '../types/design.types'
 import type { Flower } from '../types/flower.types'
+import { BouquetPhoto } from './BouquetPhoto'
 
 interface DesignCardProps {
   design: BouquetDesign
@@ -26,12 +27,11 @@ export function DesignCard({ design, product }: DesignCardProps) {
         to={detailPath}
         className="relative block aspect-square w-full overflow-hidden bg-neutral-100 dark:bg-neutral-800"
       >
-        <img
+        <BouquetPhoto
           src={design.imageUrl}
           alt={design.imageAlt}
-          loading="lazy"
-          decoding="async"
-          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+          candy={product.hasCandy && design.category !== product.id}
+          className="h-full"
         />
         {!product.inStock && (
           <Badge variant="warning" className="absolute top-3 left-3">

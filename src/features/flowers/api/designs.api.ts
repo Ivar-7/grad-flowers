@@ -12,6 +12,7 @@ import { parseDocs } from '@/shared/firebase/parse-docs'
 import type { LiveSubscribe } from '@/shared/hooks/useLiveList'
 import { DesignSchema } from '../types/design.schema'
 import type { BouquetDesign } from '../types/design.types'
+import { resolveBouquetPhoto } from './bouquet-photos'
 import {
   isInProductRange,
   isProductId,
@@ -30,7 +31,7 @@ export function watchPublishedDesigns(
         parseDocs(DesignSchema, snapshot.docs, {
           feature: 'flowers',
           action: 'readDesign',
-        }),
+        }).map((design) => resolveBouquetPhoto(design.category, design)),
       ),
     onError,
   )

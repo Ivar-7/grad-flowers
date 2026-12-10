@@ -10,6 +10,7 @@ import { Badge } from '@/shared/ui/Badge'
 import { Card } from '@/shared/ui/Card'
 import { SwitchTrack } from '@/shared/ui/ToggleSwitch'
 import { formatKsh } from '@/shared/utils/currency'
+import { BouquetPhoto } from './BouquetPhoto'
 
 interface FlowerCardProps {
   flower: Flower
@@ -42,12 +43,11 @@ export function FlowerCard({ flower }: FlowerCardProps) {
         to={`/flowers/${activeFlower.id}`}
         className="block relative aspect-4/3 w-full overflow-hidden bg-neutral-100 dark:bg-neutral-800"
       >
-        <img
+        <BouquetPhoto
           src={activeFlower.imageUrl}
           alt={getFlowerImageAlt(activeFlower)}
-          loading="lazy"
-          decoding="async"
-          className="h-full w-full object-cover object-center transition-transform duration-300 group-hover:scale-105"
+          candy={activeFlower.hasCandy}
+          className="h-full"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/15 to-transparent" />
 

@@ -6,6 +6,7 @@ import {
 import { formatKsh } from '@/shared/utils/currency'
 import type { ProductOverrides } from '../types/flower.schema'
 import type { Flower } from '../types/flower.types'
+import { BOUQUET_EXAMPLES, resolveBouquetPhoto } from './bouquet-photos'
 
 export {
   CUSTOM_PRODUCT_ID,
@@ -43,8 +44,7 @@ const SEEDS: SeedFlower[] = [
     price: PRODUCT_RANGES['single'].min,
     maxPrice: PRODUCT_RANGES['single'].max,
     category: 'single',
-    imageUrl: '/images/bouquets/pink-spray-roses.jpg',
-    imageAlt: 'Pink spray roses for a Nairobi graduation',
+    ...BOUQUET_EXAMPLES.singlePink,
     isFeatured: false,
     includesQrCard: false,
     hasCandy: false,
@@ -58,8 +58,7 @@ const SEEDS: SeedFlower[] = [
     price: PRODUCT_RANGES['mini'].min,
     maxPrice: PRODUCT_RANGES['mini'].max,
     category: 'mini',
-    imageUrl: '/images/bouquets/pink-red-roses.jpg',
-    imageAlt: 'Pink and red graduation roses, Nairobi',
+    ...BOUQUET_EXAMPLES.miniPinkRed,
     includesQrCard: false,
     hasCandy: false,
     candyUpgradeTargetId: 'mini-candy',
@@ -75,8 +74,7 @@ const SEEDS: SeedFlower[] = [
     price: PRODUCT_RANGES['mini-candy'].min,
     maxPrice: PRODUCT_RANGES['mini-candy'].max,
     category: 'candy',
-    imageUrl: '/images/bouquets/black-red-roses.jpg',
-    imageAlt: 'Red roses in black wrap for graduation, Nairobi',
+    ...BOUQUET_EXAMPLES.miniPinkRed,
     includesQrCard: false,
     hasCandy: true,
     candyBaseId: 'mini',
@@ -91,8 +89,7 @@ const SEEDS: SeedFlower[] = [
     price: PRODUCT_RANGES['classic'].min,
     maxPrice: PRODUCT_RANGES['classic'].max,
     category: 'classic',
-    imageUrl: '/images/bouquets/blush-luxury.jpg',
-    imageAlt: 'Pink and cream graduation bouquet in blush wrap, Nairobi',
+    ...BOUQUET_EXAMPLES.classicBlush,
     includesQrCard: true,
     hasCandy: false,
     candyUpgradeTargetId: 'classic-candy',
@@ -108,8 +105,7 @@ const SEEDS: SeedFlower[] = [
     price: PRODUCT_RANGES['classic-candy'].min,
     maxPrice: PRODUCT_RANGES['classic-candy'].max,
     category: 'candy',
-    imageUrl: '/images/bouquets/hatbox.jpg',
-    imageAlt: 'Graduation flower arrangement in a hatbox, Nairobi',
+    ...BOUQUET_EXAMPLES.classicBlush,
     includesQrCard: true,
     hasCandy: true,
     candyBaseId: 'classic',
@@ -163,12 +159,12 @@ export function buildProducts(
   ribbonNames: readonly string[],
 ): Flower[] {
   return SEEDED_FLOWERS.map((seed) => {
-    const merged: Flower = {
+    const merged = resolveBouquetPhoto(seed.id, {
       ...seed,
       ribbonColors:
         ribbonNames.length > 0 ? [...ribbonNames] : seed.ribbonColors,
       ...overrides.get(seed.id),
-    }
+    })
     if (!isProductId(seed.id)) return merged
     const upgradeTarget = seed.candyUpgradeTargetId
     return {

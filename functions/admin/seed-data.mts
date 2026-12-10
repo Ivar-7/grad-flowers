@@ -494,8 +494,8 @@ export const SEED_DESIGNS: SeedDesign[] = [
     category: 'single',
     nickname: 'Blush Whisper',
     price: 150,
-    imageUrl: '/images/bouquets/pink-spray-roses.jpg',
-    imageAlt: 'Pink spray roses with gypsophila in clear wrap',
+    imageUrl: '/images/bouquets/examples/single-pink-rose.webp',
+    imageAlt: 'One blush-pink rose with white gypsophila in clear wrap',
     active: true,
   },
   {
@@ -503,8 +503,8 @@ export const SEED_DESIGNS: SeedDesign[] = [
     category: 'mini',
     nickname: 'Rosy Mini',
     price: 450,
-    imageUrl: '/images/bouquets/pink-red-roses.jpg',
-    imageAlt: 'Small bouquet of pink and red roses',
+    imageUrl: '/images/bouquets/examples/mini-pink-red.webp',
+    imageAlt: 'Small posy of pink and red roses, ivory mums and gypsophila',
     active: true,
   },
   {
@@ -512,8 +512,9 @@ export const SEED_DESIGNS: SeedDesign[] = [
     category: 'classic',
     nickname: 'Black and Gold Reds',
     price: 950,
-    imageUrl: '/images/bouquets/black-red-roses.jpg',
-    imageAlt: 'Red roses with baby’s breath in black and gold wrap',
+    imageUrl: '/images/bouquets/examples/classic-black-gold.webp',
+    imageAlt:
+      'Medium bouquet of red roses and gypsophila in black and gold wrap',
     active: true,
   },
   {
@@ -521,8 +522,9 @@ export const SEED_DESIGNS: SeedDesign[] = [
     category: 'classic',
     nickname: 'Blush Luxury',
     price: 1100,
-    imageUrl: '/images/bouquets/blush-luxury.jpg',
-    imageAlt: 'Blush pink and cream rose graduation bouquet',
+    imageUrl: '/images/bouquets/examples/classic-blush.webp',
+    imageAlt:
+      'Medium bouquet of pink roses, ivory roses and mums in blush wrap',
     active: true,
   },
   {
@@ -548,8 +550,9 @@ export const SEED_DESIGNS: SeedDesign[] = [
     category: 'premium',
     nickname: 'Hatbox Reds',
     price: 2600,
-    imageUrl: '/images/bouquets/hatbox.jpg',
-    imageAlt: 'Red and white roses arranged in a black hatbox',
+    imageUrl: '/images/bouquets/examples/premium-hatbox-reds.webp',
+    imageAlt:
+      'Large black hatbox filled with red and ivory roses and gypsophila',
     active: true,
   },
 ]
